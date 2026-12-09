@@ -887,7 +887,7 @@
     <header>
       <div>
         <h1>Control de Trazabilidad de Documentos</h1>
-        <p>El departamento de cada relación se toma según el proveedor · Catálogo global de proveedores</p>
+        <p>Departamento / Destino de valija según proveedor · Catálogo global de proveedores</p>
       </div>
       <div class="header-right">
         <div class="meta-config">
@@ -924,6 +924,7 @@
       <button class="tab-btn" id="nav-tab-proveedores" onclick="cambiarTab('tab-proveedores', this)">4. Proveedores (<span id="count-proveedores">0</span>)</button>
       <button class="tab-btn" id="nav-tab-usuarios" style="display: none;" onclick="cambiarTab('tab-usuarios', this)">5. Usuarios (<span id="count-usuarios">0</span>)</button>
       <button class="tab-btn" id="nav-tab-roles" style="display: none;" onclick="cambiarTab('tab-roles', this)">6. Roles y Permisos (<span id="count-roles">0</span>)</button>
+      <button class="tab-btn" id="nav-tab-destinos-valija" style="display: none;" onclick="cambiarTab('tab-destinos-valija', this)">7. Destinos de Valija (<span id="count-destinos-valija">0</span>)</button>
     </div>
 
     <!-- ===================================================================== -->
@@ -955,7 +956,7 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- PESTAÑA 1: BORRADOR GUIADO POR DEPARTAMENTO DEL PROVEEDOR           -->
+    <!-- PESTAÑA 1: BORRADOR GUIADO POR DEPARTAMENTO / DESTINO DE VALIJA      -->
     <!-- ===================================================================== -->
     <div id="tab-crear" class="tab-content">
       <div id="ro-banner-crear" class="readonly-banner" style="display: none;">
@@ -1000,8 +1001,13 @@
           </div>
 
           <div class="form-group">
-            <label>Depto. Asignado al Proveedor</label>
+            <label>Depto. / Destino del Proveedor</label>
             <div id="depto-asignado-prov" class="depto-detectado-pill">Sin seleccionar</div>
+          </div>
+
+          <div class="form-group" id="caja-depto-general" style="display: none;">
+            <label for="doc-depto-general">Enviar Valija / Depto. *</label>
+            <select id="doc-depto-general" class="step-field" onchange="actualizarIndicadorDeptoProveedor()"></select>
           </div>
 
           <div class="form-group">
@@ -1028,7 +1034,7 @@
       <div class="card">
         <div class="card-header">
           <div class="card-title">Borrador General de Documentos (<span id="borrador-total">0</span>)</div>
-          <span style="font-size: 0.85rem; color: var(--muted);">Cada documento toma el departamento de su proveedor y al registrar se separan en relaciones distintas</span>
+          <span style="font-size: 0.85rem; color: var(--muted);">Cada documento toma el departamento/destino de su proveedor (o el elegido si es General) y al registrar se separan por destino</span>
         </div>
 
         <div class="table-wrapper">
@@ -1037,7 +1043,7 @@
               <tr>
                 <th>#</th>
                 <th>Proveedor</th>
-                <th>Depto. del Proveedor</th>
+                <th>Depto. / Valija Destino</th>
                 <th>Fecha Recepción</th>
                 <th>Tipo Doc.</th>
                 <th>N° Documento</th>
@@ -1052,12 +1058,12 @@
 
         <div class="batch-footer">
           <div>
-            <strong>Relaciones a generar según proveedor:</strong> <span id="resumen-deptos-borrador" style="color: var(--muted);">Sin documentos</span>
+            <strong>Relaciones a generar según destino de valija:</strong> <span id="resumen-deptos-borrador" style="color: var(--muted);">Sin documentos</span>
           </div>
           <div style="display: flex; gap: 10px; flex-wrap: wrap;">
             <button type="button" id="btn-vaciar-borrador" class="btn btn-outline" onclick="vaciarBorrador()">Limpiar Borrador</button>
             <button type="button" id="btn-cerrar-repartir" class="btn btn-success" onclick="cerrarYRepartirRelacion()">
-              ✔ Registrar y Separar por Departamento (Desde N° <span id="btn-rel-num">001</span>)
+              ✔ Registrar y Separar por Destino (Desde N° <span id="btn-rel-num">001</span>)
             </button>
           </div>
         </div>
@@ -1077,10 +1083,7 @@
           <div class="card-title">Relaciones Generadas y Archivadas (<span id="titulo-sede-historial"></span>)</div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
             <select id="hist-filtro-depto" onchange="renderizarHistorialRelaciones()" style="padding: 7px 10px; border-radius: 6px; border: 1px solid var(--border);">
-              <option value="">Todos los Departamentos</option>
-              <option value="Contabilidad">Contabilidad</option>
-              <option value="Administración">Administración</option>
-              <option value="General">General</option>
+              <option value="">Todos los Departamentos / Valijas</option>
             </select>
             <button type="button" class="btn btn-excel btn-sm" onclick="exportarRelacionGeneralExcel(false)">
               📊 Exportar Relación General (Excel)
@@ -1098,7 +1101,7 @@
                 <th>N° Relación</th>
                 <th>Fecha Relación</th>
                 <th>Sede</th>
-                <th>Departamento Destino</th>
+                <th>Departamento / Valija Destino</th>
                 <th>Cant. Docs</th>
                 <th>Operador</th>
                 <th>Acciones de Lote</th>
@@ -1138,12 +1141,9 @@
             <input type="text" id="busq-numero" placeholder="Ej. 0004582" oninput="buscarDocumentosGlobales()" />
           </div>
           <div class="form-group">
-            <label for="busq-depto">Departamento</label>
+            <label for="busq-depto">Departamento / Valija</label>
             <select id="busq-depto" onchange="buscarDocumentosGlobales()">
               <option value="">Todos</option>
-              <option value="Contabilidad">Contabilidad</option>
-              <option value="Administración">Administración</option>
-              <option value="General">General</option>
             </select>
           </div>
         </div>
@@ -1161,7 +1161,7 @@
                 <th>Ubicación (Relación)</th>
                 <th>Fecha Relación</th>
                 <th>Sede</th>
-                <th>Dpto. Destino</th>
+                <th>Dpto. / Valija</th>
                 <th>Fecha Recepción</th>
                 <th>Proveedor</th>
                 <th>Tipo</th>
@@ -1196,7 +1196,7 @@
                 <th>Solicitado Por</th>
                 <th>Proveedor Propuesto</th>
                 <th>RIF</th>
-                <th>Departamento</th>
+                <th>Departamento / Valija</th>
                 <th>Acciones</th>
               </tr>
             </thead>
@@ -1222,12 +1222,8 @@
             <input type="text" id="prov-rif" placeholder="Ej. J-00012345-6" />
           </div>
           <div class="form-group">
-            <label for="prov-area">Departamento</label>
-            <select id="prov-area">
-              <option value="General">General (Ambos)</option>
-              <option value="Contabilidad">Contabilidad</option>
-              <option value="Administración">Administración</option>
-            </select>
+            <label for="prov-area">Departamento / Valija</label>
+            <select id="prov-area"></select>
           </div>
           <div class="form-group">
             <button type="submit" id="btn-guardar-proveedor" class="btn btn-primary">+ Guardar Proveedor</button>
@@ -1250,10 +1246,7 @@
               style="padding: 6px 11px; border-radius: 6px; border: 1px solid var(--border); min-width: 220px;"
             />
             <select id="filtro-prov-area" onchange="renderizarTablaProveedores()" style="padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border);">
-              <option value="">Todos los Departamentos</option>
-              <option value="Contabilidad">Contabilidad</option>
-              <option value="Administración">Administración</option>
-              <option value="General">General</option>
+              <option value="">Todos los Departamentos / Valijas</option>
             </select>
             <button type="button" class="btn btn-outline btn-sm" onclick="limpiarFiltroProveedores()">Limpiar</button>
           </div>
@@ -1264,7 +1257,7 @@
               <tr>
                 <th>Nombre del Proveedor</th>
                 <th>RIF / Identificador</th>
-                <th>Departamento</th>
+                <th>Departamento / Valija</th>
                 <th>Acciones</th>
               </tr>
             </thead>
@@ -1384,9 +1377,104 @@
         </div>
       </div>
     </div>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 7: DESTINOS DE VALIJA (EXCLUSIVO ADMINISTRADOR)             -->
+    <!-- ===================================================================== -->
+    <div id="tab-destinos-valija" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Crear Departamento / Destino de Valija (Exclusivo Administrador)</div>
+          <span class="badge badge-conta">Solo Rol ADMINISTRADOR</span>
+        </div>
+        <form id="form-nuevo-destino-valija" class="form-grid">
+          <div class="form-group">
+            <label for="valija-nombre">Nombre del Depto. / Destino de Valija *</label>
+            <input type="text" id="valija-nombre" placeholder="Ej. GALPON, TORRE 13, ALMACEN..." required />
+          </div>
+          <div class="form-group">
+            <label for="valija-tipo-doc">Tipo de Documento Asociado</label>
+            <select id="valija-tipo-doc">
+              <option value="Documento">Documento</option>
+              <option value="Factura">Factura</option>
+              <option value="Nota de Entrega">Nota de Entrega</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="valija-desc">Descripción / Ubicación (Opcional)</label>
+            <input type="text" id="valija-desc" placeholder="Ej. Piso 13 - Valija diaria" />
+          </div>
+          <div class="form-group">
+            <button type="submit" class="btn btn-primary">+ Crear Destino de Valija</button>
+          </div>
+        </form>
+        <p style="font-size: 0.82rem; color: var(--muted); margin-top: 10px;">
+          * Los destinos activos aparecen automáticamente en el catálogo de proveedores, en la selección cuando un proveedor es <strong>General</strong>, y al separar relaciones en el borrador.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Destinos de Valija Configurados</div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Nombre del Destino / Depto.</th>
+                <th>Tipo de Documento</th>
+                <th>Descripción</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-destinos-valija"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </div>
 
   <datalist id="lista-sedes-sugeridas"></datalist>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL EDITAR DESTINO DE VALIJA                                        -->
+  <!-- ===================================================================== -->
+  <div id="modal-editar-valija" class="modal-backdrop dialog-center">
+    <div class="dialog-box">
+      <div class="dialog-title">Editar Destino de Valija</div>
+      <form id="form-editar-valija" style="display: flex; flex-direction: column; gap: 14px;">
+        <input type="hidden" id="edit-valija-id" />
+        <div class="form-group">
+          <label for="edit-valija-nombre">Nombre del Depto. / Destino *</label>
+          <input type="text" id="edit-valija-nombre" required />
+        </div>
+        <div class="form-group">
+          <label for="edit-valija-tipo-doc">Tipo de Documento Asociado</label>
+          <select id="edit-valija-tipo-doc">
+            <option value="Documento">Documento</option>
+            <option value="Factura">Factura</option>
+            <option value="Nota de Entrega">Nota de Entrega</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="edit-valija-desc">Descripción / Ubicación</label>
+          <input type="text" id="edit-valija-desc" />
+        </div>
+        <div class="form-group">
+          <label for="edit-valija-estado">Estado</label>
+          <select id="edit-valija-estado">
+            <option value="ACTIVO">ACTIVO</option>
+            <option value="INACTIVO">INACTIVO</option>
+          </select>
+        </div>
+        <div class="dialog-actions" style="margin-top: 6px;">
+          <button type="button" class="btn btn-outline" onclick="cerrarModalEditarValija()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- ===================================================================== -->
   <!-- MODAL EDITAR USUARIO Y SUS PERMISOS                                    -->
@@ -1473,12 +1561,8 @@
           <input type="text" id="edit-prov-rif" />
         </div>
         <div class="form-group">
-          <label for="edit-prov-depto">Departamento Dirigido *</label>
-          <select id="edit-prov-depto">
-            <option value="Contabilidad">Contabilidad</option>
-            <option value="Administración">Administración</option>
-            <option value="General">General (Ambos)</option>
-          </select>
+          <label for="edit-prov-depto">Departamento / Valija Dirigido *</label>
+          <select id="edit-prov-depto"></select>
         </div>
         <div class="dialog-actions" style="margin-top: 6px;">
           <button type="button" class="btn btn-outline" onclick="cerrarModalEditarProveedor()">Cancelar</button>
@@ -1539,9 +1623,9 @@
       <div class="print-sheet" id="print-area">
         <div class="print-sheet-header">
           <div>
-            <h2>Relación de Entrega de Documentos</h2>
+            <h2>Relación de Entrega de Documentos / Valija</h2>
             <p style="font-size: 0.9rem; margin-top: 4px;"><strong>Sede Origen:</strong> <span id="p-sede"></span></p>
-            <p style="font-size: 0.9rem;"><strong>Departamento Destino:</strong> <span id="p-depto"></span></p>
+            <p style="font-size: 0.9rem;"><strong>Departamento / Valija Destino:</strong> <span id="p-depto"></span></p>
           </div>
           <div class="print-rel-number">
             RELACIÓN N° <span id="p-numero">001</span>
@@ -1648,10 +1732,15 @@
     const TODAS_LAS_SEDES    = "TODAS LAS SEDES";
     const SEDE_DEFECTO       = "FAMILIA CENTER 01 (PLAZA LAGO)";
 
+    const DESTINOS_VALIJA_BASE = [
+      { id: "VALIJA_CONTA", nombre: "Contabilidad", tipoDocumento: "Factura", descripcion: "Departamento de Contabilidad", activo: true },
+      { id: "VALIJA_ADMIN", nombre: "Administración", tipoDocumento: "Nota de Entrega", descripcion: "Departamento de Administración", activo: true }
+    ];
+
     const MODULOS_SISTEMA = [
-      { id: "crear",       icono: "📝", nombre: "1. Borrador de Envío",      desc: "Registra documentos guiados por el departamento del proveedor y sepáralos al confirmar." },
+      { id: "crear",       icono: "📝", nombre: "1. Borrador de Envío",      desc: "Registra documentos guiados por el departamento/valija del proveedor y sepáralos al confirmar." },
       { id: "historial",   icono: "📁", nombre: "2. Relaciones Creadas",      desc: "Consulta las relaciones generadas, imprime formatos y exporta a Excel." },
-      { id: "buscador",    icono: "🔍", nombre: "3. Buscador Global",         desc: "Localiza documentos rápidamente por proveedor, número, fecha o departamento." },
+      { id: "buscador",    icono: "🔍", nombre: "3. Buscador Global",         desc: "Localiza documentos rápidamente por proveedor, número, fecha o destino de valija." },
       { id: "proveedores", icono: "🏢", nombre: "4. Catálogo de Proveedores", desc: "Busca proveedores por nombre, consulta el catálogo o envía solicitudes de creación." }
     ];
 
@@ -1704,11 +1793,12 @@
     }
 
     // =========================================================================
-    // ESTADO GLOBAL: USUARIOS, ROLES, SEDES, PROVEEDORES Y SOLICITUDES
+    // ESTADO GLOBAL: USUARIOS, ROLES, SEDES, PROVEEDORES, VALIJAS Y SOLICITUDES
     // =========================================================================
     let sesionActual = null;
     let usuariosLista = [];
     let rolesLista = [];
+    let destinosValija = [];
 
     let sedeActiva = SEDE_DEFECTO;
     let sedesCatalogo = [SEDE_DEFECTO];
@@ -1716,31 +1806,37 @@
     let proveedores = [];
     let solicitudesProveedores = [];
 
-    const loginScreen      = document.getElementById("login-screen");
-    const appScreen        = document.getElementById("app-screen");
-    const loginStatus      = document.getElementById("login-status");
-    const inputSede        = document.getElementById("cfg-sede");
-    const selectSedeAdm    = document.getElementById("selector-sede-trabajo");
-    const inputOperador    = document.getElementById("cfg-operador");
-    const badgeDeptoProv   = document.getElementById("depto-asignado-prov");
-    const inputFechaRel    = document.getElementById("lote-fecha-rel");
-    const inputFechaRec    = document.getElementById("doc-fecha-rec");
-    const inputProveedor   = document.getElementById("doc-proveedor");
-    const inputNumeroDoc   = document.getElementById("doc-numero");
-    const sugBox           = document.getElementById("prov-suggestions");
-    const formBorrador     = document.getElementById("form-doc-borrador");
+    const loginScreen       = document.getElementById("login-screen");
+    const appScreen         = document.getElementById("app-screen");
+    const loginStatus       = document.getElementById("login-status");
+    const inputSede         = document.getElementById("cfg-sede");
+    const selectSedeAdm     = document.getElementById("selector-sede-trabajo");
+    const inputOperador     = document.getElementById("cfg-operador");
+    const badgeDeptoProv    = document.getElementById("depto-asignado-prov");
+    const cajaDeptoGeneral  = document.getElementById("caja-depto-general");
+    const selectDeptoGen    = document.getElementById("doc-depto-general");
+    const inputFechaRel     = document.getElementById("lote-fecha-rel");
+    const inputFechaRec     = document.getElementById("doc-fecha-rec");
+    const inputProveedor    = document.getElementById("doc-proveedor");
+    const inputNumeroDoc    = document.getElementById("doc-numero");
+    const sugBox            = document.getElementById("prov-suggestions");
+    const formBorrador      = document.getElementById("form-doc-borrador");
 
     let sugerenciasActuales = [];
     let indiceSugerenciaActiva = -1;
     let dialogoActivo = false;
     let proveedoresPendientesExcel = [];
 
+    function esAdministrador() {
+      return Boolean(sesionActual && sesionActual.rol === "ADMINISTRADOR");
+    }
+
     function tieneTodasLasSedes() {
       return sesionActual && sesionActual.sedeAsignada === TODAS_LAS_SEDES;
     }
 
     function puedeReiniciarCorrelativo() {
-      return sesionActual && sesionActual.rol === "ADMINISTRADOR" && tieneTodasLasSedes();
+      return esAdministrador() && tieneTodasLasSedes();
     }
 
     function asegurarSedeEnMemoria(nombreSede) {
@@ -1762,8 +1858,20 @@
       return asegurarSedeEnMemoria(sedeActiva);
     }
 
+    function getDestinosValijaActivos() {
+      const activos = destinosValija.filter(d => d.activo !== false);
+      return activos.length > 0 ? activos : DESTINOS_VALIJA_BASE;
+    }
+
+    function normalizarEtiquetaDestino(nombre) {
+      const limpio = String(nombre || "").trim();
+      if (!limpio) return "General";
+      const encontrado = destinosValija.find(d => d.nombre.toLowerCase() === limpio.toLowerCase());
+      return encontrado ? encontrado.nombre : limpio;
+    }
+
     // =========================================================================
-    // INICIALIZACIÓN DE ADMIN, ROLES, SEDES Y PROVEEDORES EN FIREBASE
+    // INICIALIZACIÓN DE ADMIN, ROLES, SEDES, VALIJAS Y PROVEEDORES EN FIREBASE
     // =========================================================================
     async function asegurarDatosBaseFirebase() {
       const rolesSnap = await get(ref(db, "rolesCifrados"));
@@ -1786,6 +1894,11 @@
           }
         ];
         await set(ref(db, "rolesCifrados"), await cifrarObjeto(rolesBase));
+      }
+
+      const valijasSnap = await get(ref(db, "destinosValijaCifrado"));
+      if (!valijasSnap.exists()) {
+        await set(ref(db, "destinosValijaCifrado"), await cifrarObjeto(DESTINOS_VALIJA_BASE));
       }
 
       const provSnap = await get(ref(db, "catalogoProveedoresCifrado"));
@@ -1843,6 +1956,22 @@
       }
       document.getElementById("count-roles").textContent = rolesLista.length;
 
+      const valijasSnap = await get(ref(db, "destinosValijaCifrado"));
+      destinosValija = [...DESTINOS_VALIJA_BASE];
+      if (valijasSnap.exists()) {
+        const descValijas = await descifrarObjeto(valijasSnap.val());
+        if (Array.isArray(descValijas) && descValijas.length > 0) {
+          destinosValija = descValijas.map(d => ({
+            id: d.id || ("VALIJA_" + Math.random().toString(36).slice(2, 8)),
+            nombre: String(d.nombre || "").trim(),
+            tipoDocumento: d.tipoDocumento || "Documento",
+            descripcion: d.descripcion || "",
+            activo: d.activo !== false
+          })).filter(d => d.nombre);
+        }
+      }
+      document.getElementById("count-destinos-valija").textContent = destinosValija.length;
+
       const usersSnap = await get(ref(db, "usuarios"));
       usuariosLista = [];
       sedesCatalogo = [SEDE_DEFECTO];
@@ -1889,6 +2018,11 @@
         const descSol = await descifrarObjeto(solSnap.val());
         if (Array.isArray(descSol)) solicitudesProveedores = descSol;
       }
+    }
+
+    async function guardarDestinosValijaEnFirebase() {
+      await set(ref(db, "destinosValijaCifrado"), await cifrarObjeto(destinosValija));
+      document.getElementById("count-destinos-valija").textContent = destinosValija.length;
     }
 
     async function guardarProveedoresCompartidos() {
@@ -2046,9 +2180,10 @@
         loginScreen.style.display = "none";
         appScreen.style.display = "block";
 
-        const esAdmin = sesionActual.rol === "ADMINISTRADOR";
-        document.getElementById("nav-tab-usuarios").style.display = esAdmin ? "inline-flex" : "none";
-        document.getElementById("nav-tab-roles").style.display = esAdmin ? "inline-flex" : "none";
+        const adminActivo = esAdministrador();
+        document.getElementById("nav-tab-usuarios").style.display = adminActivo ? "inline-flex" : "none";
+        document.getElementById("nav-tab-roles").style.display = adminActivo ? "inline-flex" : "none";
+        document.getElementById("nav-tab-destinos-valija").style.display = adminActivo ? "inline-flex" : "none";
 
         inicializarAppPrincipal();
         cambiarTab("tab-inicio", document.getElementById("nav-tab-inicio"));
@@ -2070,6 +2205,211 @@
       loginStatus.textContent = "";
       appScreen.style.display = "none";
       loginScreen.style.display = "flex";
+    }
+
+    // =========================================================================
+    // SELECTORES DINÁMICOS DE DEPARTAMENTOS / DESTINOS DE VALIJA
+    // =========================================================================
+    function sincronizarSelectoresDestinosValija() {
+      const activos = getDestinosValijaActivos();
+      const todosNombres = Array.from(new Set([
+        ...activos.map(d => d.nombre),
+        ...destinosValija.map(d => d.nombre),
+        ...proveedores.map(p => p.departamento).filter(d => d && d !== "General")
+      ]));
+
+      if (selectDeptoGen) {
+        const valorPrevio = selectDeptoGen.value;
+        selectDeptoGen.innerHTML = activos
+          .map(d => `<option value="${escapeHtml(d.nombre)}">${escapeHtml(d.nombre)}</option>`)
+          .join("");
+        if (valorPrevio && activos.some(d => d.nombre === valorPrevio)) {
+          selectDeptoGen.value = valorPrevio;
+        }
+      }
+
+      const provAreaSel = document.getElementById("prov-area");
+      if (provAreaSel) {
+        const prevProvArea = provAreaSel.value;
+        provAreaSel.innerHTML = `<option value="General">General (Elegir destino en borrador)</option>` +
+          activos.map(d => `<option value="${escapeHtml(d.nombre)}">${escapeHtml(d.nombre)}</option>`).join("");
+        if (prevProvArea && Array.from(provAreaSel.options).some(o => o.value === prevProvArea)) {
+          provAreaSel.value = prevProvArea;
+        }
+      }
+
+      const editProvSel = document.getElementById("edit-prov-depto");
+      if (editProvSel) {
+        const prevEditProv = editProvSel.value;
+        editProvSel.innerHTML = `<option value="General">General (Elegir destino en borrador)</option>` +
+          todosNombres.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+        if (prevEditProv && Array.from(editProvSel.options).some(o => o.value === prevEditProv)) {
+          editProvSel.value = prevEditProv;
+        }
+      }
+
+      const filtroProvSel = document.getElementById("filtro-prov-area");
+      if (filtroProvSel) {
+        const prevFiltroProv = filtroProvSel.value;
+        filtroProvSel.innerHTML = `<option value="">Todos los Departamentos / Valijas</option>` +
+          `<option value="General">General</option>` +
+          todosNombres.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+        if (prevFiltroProv && Array.from(filtroProvSel.options).some(o => o.value === prevFiltroProv)) {
+          filtroProvSel.value = prevFiltroProv;
+        }
+      }
+
+      const histFiltroSel = document.getElementById("hist-filtro-depto");
+      if (histFiltroSel) {
+        const prevHistFiltro = histFiltroSel.value;
+        histFiltroSel.innerHTML = `<option value="">Todos los Departamentos / Valijas</option>` +
+          todosNombres.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+        if (prevHistFiltro && Array.from(histFiltroSel.options).some(o => o.value === prevHistFiltro)) {
+          histFiltroSel.value = prevHistFiltro;
+        }
+      }
+
+      const busqDeptoSel = document.getElementById("busq-depto");
+      if (busqDeptoSel) {
+        const prevBusqDepto = busqDeptoSel.value;
+        busqDeptoSel.innerHTML = `<option value="">Todos</option>` +
+          todosNombres.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+        if (prevBusqDepto && Array.from(busqDeptoSel.options).some(o => o.value === prevBusqDepto)) {
+          busqDeptoSel.value = prevBusqDepto;
+        }
+      }
+    }
+
+    // =========================================================================
+    // MÓDULO EXCLUSIVO ADMINISTRADOR: DESTINOS DE VALIJA
+    // =========================================================================
+    document.getElementById("form-nuevo-destino-valija").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      if (!esAdministrador()) return;
+
+      const nombre = document.getElementById("valija-nombre").value.trim().toUpperCase();
+      const tipoDocumento = document.getElementById("valija-tipo-doc").value || "Documento";
+      const descripcion = document.getElementById("valija-desc").value.trim();
+
+      if (!nombre) return;
+      if (nombre === "GENERAL") {
+        alert("El nombre 'GENERAL' está reservado para proveedores multidestino.");
+        return;
+      }
+
+      const idx = destinosValija.findIndex(d => d.nombre.toUpperCase() === nombre);
+      if (idx >= 0) {
+        destinosValija[idx].nombre = nombre;
+        destinosValija[idx].tipoDocumento = tipoDocumento;
+        destinosValija[idx].descripcion = descripcion;
+        destinosValija[idx].activo = true;
+      } else {
+        destinosValija.push({
+          id: "VALIJA_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          nombre,
+          tipoDocumento,
+          descripcion,
+          activo: true
+        });
+      }
+
+      await guardarDestinosValijaEnFirebase();
+      this.reset();
+      actualizarUI();
+      alert(`Destino de valija "${nombre}" guardado correctamente.`);
+    });
+
+    function abrirModalEditarValija(id) {
+      if (!esAdministrador()) return;
+      const item = destinosValija.find(d => d.id === id);
+      if (!item) return;
+
+      dialogoActivo = true;
+      document.getElementById("edit-valija-id").value = item.id;
+      document.getElementById("edit-valija-nombre").value = item.nombre;
+      document.getElementById("edit-valija-tipo-doc").value = item.tipoDocumento || "Documento";
+      document.getElementById("edit-valija-desc").value = item.descripcion || "";
+      document.getElementById("edit-valija-estado").value = item.activo === false ? "INACTIVO" : "ACTIVO";
+      document.getElementById("modal-editar-valija").classList.add("open");
+    }
+
+    function cerrarModalEditarValija() {
+      document.getElementById("modal-editar-valija").classList.remove("open");
+      dialogoActivo = false;
+    }
+
+    document.getElementById("form-editar-valija").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      if (!esAdministrador()) return;
+
+      const id = document.getElementById("edit-valija-id").value;
+      const nombre = document.getElementById("edit-valija-nombre").value.trim().toUpperCase();
+      const tipoDocumento = document.getElementById("edit-valija-tipo-doc").value || "Documento";
+      const descripcion = document.getElementById("edit-valija-desc").value.trim();
+      const activo = document.getElementById("edit-valija-estado").value === "ACTIVO";
+
+      if (!nombre) return;
+
+      const idx = destinosValija.findIndex(d => d.id === id);
+      if (idx >= 0) {
+        destinosValija[idx].nombre = nombre;
+        destinosValija[idx].tipoDocumento = tipoDocumento;
+        destinosValija[idx].descripcion = descripcion;
+        destinosValija[idx].activo = activo;
+        await guardarDestinosValijaEnFirebase();
+      }
+
+      cerrarModalEditarValija();
+      actualizarUI();
+    });
+
+    async function eliminarDestinoValija(id, nombre) {
+      if (!esAdministrador()) return;
+      if (["VALIJA_CONTA", "VALIJA_ADMIN"].includes(id)) {
+        alert("Los departamentos base (Contabilidad y Administración) no se pueden eliminar; puedes editarlos o marcarlos como INACTIVO.");
+        return;
+      }
+      if (!confirm(`¿Deseas eliminar el destino de valija "${nombre}"?`)) return;
+
+      destinosValija = destinosValija.filter(d => d.id !== id);
+      await guardarDestinosValijaEnFirebase();
+      actualizarUI();
+    }
+
+    function renderizarTablaDestinosValija() {
+      const tbody = document.getElementById("tbody-destinos-valija");
+      if (!tbody) return;
+      if (!esAdministrador()) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-state">Acceso restringido al rol ADMINISTRADOR.</td></tr>`;
+        return;
+      }
+      if (destinosValija.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No hay destinos de valija configurados.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = destinosValija.map(d => {
+        const activo = d.activo !== false;
+        const badgeEstado = activo
+          ? `<span class="badge badge-rel">ACTIVO</span>`
+          : `<span class="badge badge-otro">INACTIVO</span>`;
+        const esBase = ["VALIJA_CONTA", "VALIJA_ADMIN"].includes(d.id);
+
+        return `
+          <tr>
+            <td><strong>${escapeHtml(d.nombre)}</strong></td>
+            <td>${escapeHtml(d.tipoDocumento || "Documento")}</td>
+            <td>${d.descripcion ? escapeHtml(d.descripcion) : '<span style="color:#94a3b8;">-</span>'}</td>
+            <td>${badgeEstado}</td>
+            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-edit" onclick="abrirModalEditarValija('${escapeHtml(d.id)}')">✏️ Editar</button>
+              ${esBase
+                ? `<span style="color:var(--muted);font-size:0.8rem;">Base</span>`
+                : `<button class="btn btn-danger" onclick="eliminarDestinoValija('${escapeHtml(d.id)}', '${escapeHtml(d.nombre)}')">Eliminar</button>`}
+            </td>
+          </tr>
+        `;
+      }).join("");
     }
 
     // =========================================================================
@@ -2105,7 +2445,7 @@
     // =========================================================================
     function getPermisoModulo(modId) {
       if (!sesionActual) return "NONE";
-      if (sesionActual.rol === "ADMINISTRADOR") return "RW";
+      if (esAdministrador()) return "RW";
       return sesionActual.permisos?.[modId] || "NONE";
     }
 
@@ -2116,12 +2456,15 @@
       const pHist  = getPermisoModulo("historial");
       const pBusq  = getPermisoModulo("buscador");
       const pProv  = getPermisoModulo("proveedores");
-      const esAdmin = sesionActual.rol === "ADMINISTRADOR";
+      const adminActivo = esAdministrador();
 
       document.getElementById("nav-tab-crear").style.display = pCrear === "NONE" ? "none" : "inline-flex";
       document.getElementById("nav-tab-historial").style.display = pHist === "NONE" ? "none" : "inline-flex";
       document.getElementById("nav-tab-buscador").style.display = pBusq === "NONE" ? "none" : "inline-flex";
       document.getElementById("nav-tab-proveedores").style.display = pProv === "NONE" ? "none" : "inline-flex";
+      document.getElementById("nav-tab-usuarios").style.display = adminActivo ? "inline-flex" : "none";
+      document.getElementById("nav-tab-roles").style.display = adminActivo ? "inline-flex" : "none";
+      document.getElementById("nav-tab-destinos-valija").style.display = adminActivo ? "inline-flex" : "none";
 
       const crearRW = pCrear === "RW";
       document.getElementById("ro-banner-crear").style.display = crearRW ? "none" : "block";
@@ -2139,15 +2482,15 @@
 
       const provRW = pProv === "RW";
       document.getElementById("ro-banner-proveedores").style.display = provRW ? "none" : "block";
-      document.getElementById("btn-abrir-import-excel").style.display = esAdmin ? "inline-flex" : "none";
-      document.getElementById("titulo-form-proveedor").textContent = esAdmin
+      document.getElementById("btn-abrir-import-excel").style.display = adminActivo ? "inline-flex" : "none";
+      document.getElementById("titulo-form-proveedor").textContent = adminActivo
         ? "Registrar Proveedor en Base Global"
         : "Solicitar Creación de Nuevo Proveedor (Envía Notificación al Admin)";
-      document.getElementById("btn-guardar-proveedor").textContent = esAdmin
+      document.getElementById("btn-guardar-proveedor").textContent = adminActivo
         ? "+ Guardar Proveedor"
         : "📨 Enviar Solicitud al Admin";
 
-      document.getElementById("card-solicitudes-proveedores").style.display = esAdmin ? "block" : "none";
+      document.getElementById("card-solicitudes-proveedores").style.display = adminActivo ? "block" : "none";
     }
 
     function renderizarMenuInicio() {
@@ -2193,7 +2536,7 @@
         `;
       });
 
-      if (sesionActual.rol === "ADMINISTRADOR") {
+      if (esAdministrador()) {
         tarjetas.push(`
           <div class="module-card">
             <div>
@@ -2221,6 +2564,21 @@
             </div>
             <div>
               <button class="btn btn-primary btn-sm" onclick="cambiarTab('tab-roles', document.getElementById('nav-tab-roles'))">Ingresar al Módulo →</button>
+            </div>
+          </div>
+        `);
+        tarjetas.push(`
+          <div class="module-card">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div class="module-icon">🧳</div>
+                <span class="badge badge-conta">Solo Administrador</span>
+              </div>
+              <h3>7. Destinos de Valija</h3>
+              <p>Crea y administra departamentos o destinos para enviar valijas (ej. GALPON, TORRE 13).</p>
+            </div>
+            <div>
+              <button class="btn btn-primary btn-sm" onclick="cambiarTab('tab-destinos-valija', document.getElementById('nav-tab-destinos-valija'))">Ingresar al Módulo →</button>
             </div>
           </div>
         `);
@@ -2296,7 +2654,7 @@
 
     document.getElementById("form-nuevo-rol").addEventListener("submit", async function(e) {
       e.preventDefault();
-      if (!sesionActual || sesionActual.rol !== "ADMINISTRADOR") return;
+      if (!esAdministrador()) return;
 
       const nombreRol = document.getElementById("rol-nombre").value.trim().toUpperCase();
       if (!nombreRol) return;
@@ -2389,7 +2747,7 @@
 
     document.getElementById("form-nuevo-usuario").addEventListener("submit", async function(e) {
       e.preventDefault();
-      if (!sesionActual || sesionActual.rol !== "ADMINISTRADOR") return;
+      if (!esAdministrador()) return;
 
       const nombreUsr = document.getElementById("usr-nombre").value.trim().toUpperCase();
       const claveUsr  = document.getElementById("usr-clave").value;
@@ -2459,7 +2817,7 @@
 
     document.getElementById("form-editar-usuario").addEventListener("submit", async function(e) {
       e.preventDefault();
-      if (!sesionActual || sesionActual.rol !== "ADMINISTRADOR") return;
+      if (!esAdministrador()) return;
 
       const oldUserId = document.getElementById("edit-usr-id").value;
       const nuevoNombre = document.getElementById("edit-usr-nombre").value.trim().toUpperCase();
@@ -2528,7 +2886,7 @@
     });
 
     async function eliminarUsuario(userId, nombreUsr) {
-      if (!sesionActual || sesionActual.rol !== "ADMINISTRADOR") return;
+      if (!esAdministrador()) return;
       if (nombreUsr.toUpperCase() === ADMIN_USER_DEFAULT) {
         alert("No se puede eliminar al usuario administrador principal.");
         return;
@@ -2591,10 +2949,12 @@
       renderizarMatrizPermisos("matrix-nuevo-rol", "new_rol_perm", permisosPorDefecto("OPERADOR"));
       refrescarSelectsRol();
 
+      sincronizarSelectoresDestinosValija();
       actualizarIndicadorDeptoProveedor();
       aplicarPermisosEnInterfaz();
       renderizarTablaUsuarios();
       renderizarTablaRoles();
+      renderizarTablaDestinosValija();
       actualizarUI();
     }
 
@@ -2616,14 +2976,17 @@
       document.getElementById("btn-rel-num").textContent = numStr;
       document.getElementById("count-relaciones").textContent = estadoSede.relaciones.length;
       document.getElementById("count-proveedores").textContent = proveedores.length;
+      document.getElementById("count-destinos-valija").textContent = destinosValija.length;
       document.getElementById("titulo-sede-borrador").textContent = sedeActiva;
       document.getElementById("titulo-sede-historial").textContent = sedeActiva;
 
+      sincronizarSelectoresDestinosValija();
       actualizarIndicadorDeptoProveedor();
       aplicarPermisosEnInterfaz();
       renderizarMenuInicio();
       actualizarDatalistProveedores();
       renderizarSolicitudesProveedores();
+      renderizarTablaDestinosValija();
       renderizarBorrador();
       renderizarHistorialRelaciones();
       buscarDocumentosGlobales();
@@ -2676,7 +3039,7 @@
     }
 
     // =========================================================================
-    // PROVEEDORES COMPARTIDOS, DEPARTAMENTO DEL PROVEEDOR Y SOLICITUDES
+    // PROVEEDORES COMPARTIDOS, DEPARTAMENTO / VALIJA Y SOLICITUDES
     // =========================================================================
     function existeProveedor(nombre) {
       const limpio = nombre.trim().toUpperCase();
@@ -2688,15 +3051,33 @@
       return proveedores.find(p => p.nombre.toUpperCase() === limpio) || null;
     }
 
-    function obtenerDeptoDeProveedor(nombreProv) {
+    function obtenerDeptoBaseProveedor(nombreProv) {
       const prov = obtenerProveedor(nombreProv);
       return prov && prov.departamento ? prov.departamento : "General";
     }
 
+    function obtenerDeptoEfectivoDocumento(nombreProv) {
+      const deptoBase = obtenerDeptoBaseProveedor(nombreProv);
+      if (deptoBase === "General") {
+        const activos = getDestinosValijaActivos();
+        return selectDeptoGen?.value || (activos[0] ? activos[0].nombre : "Contabilidad");
+      }
+      return normalizarEtiquetaDestino(deptoBase);
+    }
+
     function obtenerTipoDocumentoPorDepto(depto) {
+      const config = destinosValija.find(d => d.nombre.toLowerCase() === String(depto || "").trim().toLowerCase());
+      if (config && config.tipoDocumento) return config.tipoDocumento;
       if (depto === "Contabilidad") return "Factura";
       if (depto === "Administración") return "Nota de Entrega";
       return "Documento";
+    }
+
+    function obtenerBadgeClasePorDepto(depto) {
+      const lower = String(depto || "").toLowerCase();
+      if (lower === "contabilidad") return "badge-conta";
+      if (lower === "administración" || lower === "administracion") return "badge-admin";
+      return "badge-otro";
     }
 
     function actualizarIndicadorDeptoProveedor() {
@@ -2708,26 +3089,33 @@
       if (!texto) {
         badgeDeptoProv.textContent = "Sin seleccionar";
         badgeDeptoProv.className = "depto-detectado-pill";
+        if (cajaDeptoGeneral) cajaDeptoGeneral.style.display = "none";
         lbl.textContent = "N° de Documento *";
         inp.placeholder = "Ej. 0004582";
         return;
       }
 
-      const prov = obtenerProveedor(texto);
-      const depto = prov ? (prov.departamento || "General") : "General";
-      const tipoDoc = obtenerTipoDocumentoPorDepto(depto);
+      const deptoBase = obtenerDeptoBaseProveedor(texto);
+      const esGeneral = deptoBase === "General";
+      if (cajaDeptoGeneral) {
+        cajaDeptoGeneral.style.display = esGeneral ? "flex" : "none";
+      }
 
-      if (depto === "Contabilidad") {
-        badgeDeptoProv.innerHTML = `<span class="badge badge-conta">Contabilidad</span>`;
-        lbl.textContent = "N° de Factura *";
+      const deptoEfectivo = obtenerDeptoEfectivoDocumento(texto);
+      const tipoDoc = obtenerTipoDocumentoPorDepto(deptoEfectivo);
+
+      if (esGeneral) {
+        badgeDeptoProv.innerHTML = `<span class="badge badge-otro">General → ${escapeHtml(deptoEfectivo)}</span>`;
+      } else {
+        badgeDeptoProv.innerHTML = `<span class="badge ${obtenerBadgeClasePorDepto(deptoEfectivo)}">${escapeHtml(deptoEfectivo)}</span>`;
+      }
+
+      lbl.textContent = `N° de ${tipoDoc} *`;
+      if (tipoDoc === "Factura") {
         inp.placeholder = "Ej. 0004582";
-      } else if (depto === "Administración") {
-        badgeDeptoProv.innerHTML = `<span class="badge badge-admin">Administración</span>`;
-        lbl.textContent = "N° de Nota de Entrega *";
+      } else if (tipoDoc === "Nota de Entrega") {
         inp.placeholder = "Ej. NE-00129";
       } else {
-        badgeDeptoProv.innerHTML = `<span class="badge badge-otro">${escapeHtml(depto)}</span>`;
-        lbl.textContent = `N° de ${tipoDoc} *`;
         inp.placeholder = "Ej. DOC-001";
       }
     }
@@ -2778,7 +3166,7 @@
     }
 
     async function aprobarSolicitudProveedor(solId) {
-      if (sesionActual.rol !== "ADMINISTRADOR") return;
+      if (!esAdministrador()) return;
       const sol = solicitudesProveedores.find(s => s.id === solId);
       if (!sol) return;
 
@@ -2801,7 +3189,7 @@
     }
 
     async function rechazarSolicitudProveedor(solId) {
-      if (sesionActual.rol !== "ADMINISTRADOR") return;
+      if (!esAdministrador()) return;
       const sol = solicitudesProveedores.find(s => s.id === solId);
       if (!sol) return;
       sol.estado = "RECHAZADA";
@@ -2823,7 +3211,7 @@
           return;
         }
 
-        const esAdmin = sesionActual && sesionActual.rol === "ADMINISTRADOR";
+        const adminActivo = esAdministrador();
         dialogoActivo = true;
         ocultarSugerencias();
 
@@ -2833,7 +3221,7 @@
         const btnSi = document.getElementById("btn-prov-si");
         const btnNo = document.getElementById("btn-prov-no");
 
-        if (esAdmin) {
+        if (adminActivo) {
           titulo.textContent = "Proveedor no encontrado";
           texto.innerHTML = `Este proveedor no está registrado en la base global, ¿desea registrarlo?
             <div class="dialog-highlight" style="margin-top:10px;margin-bottom:0;">Se guardará como: <strong style="color:var(--primary);">${escapeHtml(nombreUpper)}</strong> (Depto: General)</div>`;
@@ -2856,7 +3244,7 @@
         }
 
         btnSi.onclick = async () => {
-          if (esAdmin) {
+          if (adminActivo) {
             proveedores.push({
               id: Date.now() + Math.random(),
               nombre: nombreUpper,
@@ -2890,7 +3278,7 @@
     // IMPORTAR PROVEEDORES EXCEL (SOLO ADMIN)
     // =========================================================================
     function abrirModalImportarExcel() {
-      if (!sesionActual || sesionActual.rol !== "ADMINISTRADOR") return;
+      if (!esAdministrador()) return;
       proveedoresPendientesExcel = [];
       document.getElementById("input-archivo-excel").value = "";
       const resBox = document.getElementById("resumen-importacion-excel");
@@ -3022,7 +3410,7 @@
     }
 
     async function confirmarImportacionProveedores() {
-      if (proveedoresPendientesExcel.length === 0 || sesionActual.rol !== "ADMINISTRADOR") return;
+      if (proveedoresPendientesExcel.length === 0 || !esAdministrador()) return;
 
       let agregados = 0;
       let actualizados = 0;
@@ -3090,7 +3478,7 @@
       if (duplicado.origen === "relacion") {
         divDetalle.innerHTML = `
           <strong>Ubicación:</strong> Relación N° ${duplicado.relacion.numeroRelacion}<br>
-          <strong>Departamento:</strong> ${escapeHtml(duplicado.relacion.departamento)}<br>
+          <strong>Departamento / Valija:</strong> ${escapeHtml(duplicado.relacion.departamento)}<br>
           <strong>Fecha Recepción:</strong> ${formatearFecha(duplicado.doc.fechaRecepcion)}
         `;
       } else {
@@ -3134,19 +3522,32 @@
       setTimeout(() => btnRedirigir.focus(), 30);
     }
 
-    function configurarNavegacionEnter() {
-      const campos = Array.from(formBorrador.querySelectorAll(".step-field"));
+    function obtenerCamposVisiblesBorrador() {
+      return Array.from(formBorrador.querySelectorAll(".step-field")).filter(el => {
+        const contenedor = el.closest(".form-group");
+        return !contenedor || contenedor.style.display !== "none";
+      });
+    }
 
-      campos.forEach((el, idx) => {
+    function configurarNavegacionEnter() {
+      const todosCampos = Array.from(formBorrador.querySelectorAll(".step-field"));
+
+      todosCampos.forEach((el) => {
         el.addEventListener("keydown", async (e) => {
           if (dialogoActivo) return;
 
           if (e.key === "Enter") {
+            const camposActivos = obtenerCamposVisiblesBorrador();
+            const idx = camposActivos.indexOf(el);
+
             if (el === inputProveedor && sugBox.classList.contains("show") && indiceSugerenciaActiva >= 0) {
               e.preventDefault();
               seleccionarSugerencia(sugerenciasActuales[indiceSugerenciaActiva].nombre);
-              const nextField = campos[idx + 1];
-              if (nextField) nextField.focus();
+              const camposActualizados = obtenerCamposVisiblesBorrador();
+              const nuevoIdx = camposActualizados.indexOf(inputProveedor);
+              if (nuevoIdx >= 0 && camposActualizados[nuevoIdx + 1]) {
+                camposActualizados[nuevoIdx + 1].focus();
+              }
               return;
             }
 
@@ -3171,7 +3572,9 @@
               }
             }
 
-            const siguiente = campos[idx + 1];
+            const camposActualizados = obtenerCamposVisiblesBorrador();
+            const idxActual = idx >= 0 ? idx : camposActualizados.indexOf(el);
+            const siguiente = camposActualizados[idxActual + 1];
             if (siguiente) {
               siguiente.focus();
             }
@@ -3262,7 +3665,11 @@
       inputProveedor.value = nombre.toUpperCase();
       ocultarSugerencias();
       actualizarIndicadorDeptoProveedor();
-      inputNumeroDoc.focus();
+      if (obtenerDeptoBaseProveedor(inputProveedor.value) === "General" && selectDeptoGen) {
+        selectDeptoGen.focus();
+      } else {
+        inputNumeroDoc.focus();
+      }
     }
 
     function autocompletarMasCercano(soloSiNoEsExacto) {
@@ -3301,6 +3708,10 @@
     // PESTAÑAS Y PROVEEDORES
     // =========================================================================
     function cambiarTab(tabId, btnElement) {
+      if (tabId === "tab-destinos-valija" && !esAdministrador()) {
+        alert("Este módulo es exclusivo para el rol ADMINISTRADOR.");
+        return;
+      }
       document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
       document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
       document.getElementById(tabId).classList.add("active");
@@ -3316,7 +3727,7 @@
       const depto = document.getElementById("prov-area").value || "General";
       if (!nombre) return;
 
-      if (sesionActual.rol !== "ADMINISTRADOR") {
+      if (!esAdministrador()) {
         await enviarSolicitudCreacionProveedor(nombre, rif, depto);
         this.reset();
         alert("Solicitud de creación de proveedor enviada al Administrador.");
@@ -3336,10 +3747,11 @@
     });
 
     function abrirModalEditarProveedor(id) {
-      if (!sesionActual || sesionActual.rol !== "ADMINISTRADOR") return;
+      if (!esAdministrador()) return;
       const prov = proveedores.find(p => String(p.id) === String(id));
       if (!prov) return;
 
+      sincronizarSelectoresDestinosValija();
       dialogoActivo = true;
       document.getElementById("edit-prov-id").value = prov.id;
       document.getElementById("edit-prov-nombre").value = prov.nombre;
@@ -3355,7 +3767,7 @@
 
     document.getElementById("form-editar-proveedor").addEventListener("submit", async function(e) {
       e.preventDefault();
-      if (!sesionActual || sesionActual.rol !== "ADMINISTRADOR") return;
+      if (!esAdministrador()) return;
 
       const id = document.getElementById("edit-prov-id").value;
       const nombre = document.getElementById("edit-prov-nombre").value.trim().toUpperCase();
@@ -3376,7 +3788,7 @@
     });
 
     async function eliminarProveedor(id) {
-      if (!sesionActual || sesionActual.rol !== "ADMINISTRADOR") return;
+      if (!esAdministrador()) return;
       if (!confirm("¿Deseas eliminar este proveedor de la base global?")) return;
       proveedores = proveedores.filter(p => String(p.id) !== String(id));
       await guardarProveedoresCompartidos();
@@ -3404,7 +3816,7 @@
       const tbody = document.getElementById("tbody-proveedores");
       const buscarNombre = (document.getElementById("buscar-prov-nombre")?.value || "").trim().toLowerCase();
       const filtroArea = document.getElementById("filtro-prov-area").value;
-      const esAdmin = sesionActual && sesionActual.rol === "ADMINISTRADOR";
+      const adminActivo = esAdministrador();
 
       const lista = proveedores.filter(p => {
         const coincideNombre = !buscarNombre || p.nombre.toLowerCase().includes(buscarNombre);
@@ -3418,9 +3830,7 @@
       }
       tbody.innerHTML = lista.map(p => {
         const area = p.departamento || "General";
-        const badgeClass = area === "Contabilidad"
-          ? "badge-conta"
-          : (area === "Administración" ? "badge-admin" : "badge-otro");
+        const badgeClass = obtenerBadgeClasePorDepto(area);
 
         return `
           <tr>
@@ -3428,7 +3838,7 @@
             <td>${p.rif ? escapeHtml(p.rif) : '<span style="color:#94a3b8;">Sin RIF</span>'}</td>
             <td><span class="badge ${badgeClass}">${escapeHtml(area)}</span></td>
             <td style="display:flex; gap:6px; flex-wrap:wrap;">
-              ${esAdmin
+              ${adminActivo
                 ? `<button class="btn btn-edit" onclick="abrirModalEditarProveedor('${p.id}')">✏️ Editar</button>
                    <button class="btn btn-danger" onclick="eliminarProveedor('${p.id}')">Eliminar</button>`
                 : `<span style="color:var(--muted);font-size:0.8rem;">Catálogo global</span>`}
@@ -3472,8 +3882,8 @@
         return;
       }
 
-      const deptoProveedor = obtenerDeptoDeProveedor(proveedorFinal);
-      const tipoDoc = obtenerTipoDocumentoPorDepto(deptoProveedor);
+      const deptoDestino = obtenerDeptoEfectivoDocumento(proveedorFinal);
+      const tipoDoc = obtenerTipoDocumentoPorDepto(deptoDestino);
       const fechaRec = document.getElementById("doc-fecha-rec").value;
       const numeroControl = document.getElementById("doc-control").value.trim();
       const obs = document.getElementById("doc-obs").value.trim();
@@ -3481,7 +3891,7 @@
       const estadoSede = getEstadoSedeActiva();
       estadoSede.borrador.push({
         id: Date.now() + Math.random(),
-        departamento: deptoProveedor,
+        departamento: deptoDestino,
         fechaRecepcion: fechaRec,
         proveedor: proveedorFinal,
         tipoDocumento: tipoDoc,
@@ -3496,6 +3906,9 @@
       inputNumeroDoc.value = "";
       document.getElementById("doc-control").value = "";
       document.getElementById("doc-obs").value = "";
+      if (selectDeptoGen && selectDeptoGen.options.length > 0) {
+        selectDeptoGen.selectedIndex = 0;
+      }
       actualizarIndicadorDeptoProveedor();
       inputFechaRec.focus();
 
@@ -3530,13 +3943,13 @@
 
       if (borradorActual.length === 0) {
         document.getElementById("resumen-deptos-borrador").textContent = "Sin documentos";
-        tbody.innerHTML = `<tr><td colspan="9" class="empty-state">El borrador está vacío en esta sede. Agrega documentos de proveedores; cada uno tomará el departamento asignado a su proveedor.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="empty-state">El borrador está vacío en esta sede. Agrega documentos de proveedores; cada uno tomará el departamento/valija de su proveedor (o el elegido si es General).</td></tr>`;
         return;
       }
 
       const conteoDeptos = {};
       borradorActual.forEach(d => {
-        const deptoDoc = obtenerDeptoDeProveedor(d.proveedor);
+        const deptoDoc = d.departamento || obtenerDeptoBaseProveedor(d.proveedor);
         conteoDeptos[deptoDoc] = (conteoDeptos[deptoDoc] || 0) + 1;
       });
       const deptosOrden = Object.keys(conteoDeptos);
@@ -3545,10 +3958,8 @@
         deptosOrden.map(dep => `${dep} (${conteoDeptos[dep]} doc)`).join(" · ");
 
       tbody.innerHTML = borradorActual.map((doc, idx) => {
-        const deptoDoc = obtenerDeptoDeProveedor(doc.proveedor);
-        const badgeClass = deptoDoc === "Contabilidad"
-          ? "badge-conta"
-          : (deptoDoc === "Administración" ? "badge-admin" : "badge-otro");
+        const deptoDoc = doc.departamento || obtenerDeptoBaseProveedor(doc.proveedor);
+        const badgeClass = obtenerBadgeClasePorDepto(deptoDoc);
 
         return `
           <tr data-doc-num="${escapeHtml(doc.numeroDocumento.toUpperCase())}">
@@ -3579,7 +3990,7 @@
 
       const gruposPorDepto = {};
       estadoSede.borrador.forEach(doc => {
-        const deptoDestino = obtenerDeptoDeProveedor(doc.proveedor);
+        const deptoDestino = doc.departamento || obtenerDeptoBaseProveedor(doc.proveedor);
         const docNormalizado = {
           ...doc,
           departamento: deptoDestino,
@@ -3638,9 +4049,7 @@
       }
 
       tbody.innerHTML = filtradas.map(rel => {
-        const badgeClass = rel.departamento === "Contabilidad"
-          ? "badge-conta"
-          : (rel.departamento === "Administración" ? "badge-admin" : "badge-otro");
+        const badgeClass = obtenerBadgeClasePorDepto(rel.departamento);
 
         return `
           <tr>
@@ -3723,9 +4132,7 @@
       }
 
       tbody.innerHTML = resultados.map(item => {
-        const badgeClass = item.departamento === "Contabilidad"
-          ? "badge-conta"
-          : (item.departamento === "Administración" ? "badge-admin" : "badge-otro");
+        const badgeClass = obtenerBadgeClasePorDepto(item.departamento);
 
         return `
           <tr>
@@ -3770,10 +4177,8 @@
       document.getElementById("p-firma-operador").textContent = rel.operador;
       document.getElementById("p-firma-depto").textContent = rel.departamento;
 
-      const colHeader = rel.departamento === "Contabilidad"
-        ? "N° de Factura"
-        : (rel.departamento === "Administración" ? "N° Nota de Entrega" : "N° Documento");
-      document.getElementById("p-col-doc").textContent = colHeader;
+      const tipoDocRel = obtenerTipoDocumentoPorDepto(rel.departamento);
+      document.getElementById("p-col-doc").textContent = `N° de ${tipoDocRel}`;
 
       const targetNum = resaltarDocNum.trim().toUpperCase();
       const tbody = document.getElementById("p-tbody");
@@ -3838,14 +4243,13 @@
       }
       if (!rel) return;
 
-      const colDocTitle = rel.departamento === "Contabilidad"
-        ? "N° de Factura"
-        : (rel.departamento === "Administración" ? "N° de Nota de Entrega" : "N° de Documento");
+      const tipoDocRel = obtenerTipoDocumentoPorDepto(rel.departamento);
+      const colDocTitle = `N° de ${tipoDocRel}`;
 
       const filasExcel = [
-        ["RELACIÓN DE ENTREGA DE DOCUMENTOS"],
+        ["RELACIÓN DE ENTREGA DE DOCUMENTOS / VALIJA"],
         ["N° de Relación:", rel.numeroRelacion],
-        ["Departamento Destino:", rel.departamento],
+        ["Departamento / Valija Destino:", rel.departamento],
         ["Fecha de la Relación:", formatearFecha(rel.fechaRelacion)],
         ["Sede Origen:", rel.sede || sedeActiva],
         ["Operador Responsable:", rel.operador],
@@ -3875,7 +4279,8 @@
       XLSX.utils.book_append_sheet(wb, ws, `Relacion_${rel.numeroRelacion}`);
 
       const fechaArchivo = rel.fechaRelacion.split("-").reverse().join("-");
-      const nombreArchivo = `Relacion_${rel.numeroRelacion}_${rel.departamento}_${fechaArchivo}.xlsx`;
+      const deptoLimpio = String(rel.departamento || "Destino").replace(/[^A-Z0-9]+/gi, "_");
+      const nombreArchivo = `Relacion_${rel.numeroRelacion}_${deptoLimpio}_${fechaArchivo}.xlsx`;
       await guardarLibroExcel(wb, nombreArchivo);
     }
 
@@ -3904,7 +4309,7 @@
           "N° Relación",
           "Fecha Relación",
           "Sede",
-          "Departamento Destino",
+          "Departamento / Valija Destino",
           "Fecha Recepción",
           "Proveedor",
           "Tipo Documento",
@@ -3943,7 +4348,7 @@
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.aoa_to_sheet(filasGeneral);
       ws["!cols"] = [
-        { wch: 6 }, { wch: 14 }, { wch: 16 }, { wch: 24 }, { wch: 20 }, { wch: 18 },
+        { wch: 6 }, { wch: 14 }, { wch: 16 }, { wch: 24 }, { wch: 24 }, { wch: 18 },
         { wch: 32 }, { wch: 18 }, { wch: 20 }, { wch: 18 }, { wch: 36 }, { wch: 20 }
       ];
 
@@ -3956,6 +4361,7 @@
     // Exponer funciones necesarias a atributos onclick del HTML
     window.cambiarTab = cambiarTab;
     window.cambiarSedeActivaAdmin = cambiarSedeActivaAdmin;
+    window.actualizarIndicadorDeptoProveedor = actualizarIndicadorDeptoProveedor;
     window.reiniciarCorrelativo = reiniciarCorrelativo;
     window.reiniciarRegistrosSedeConExportacion = reiniciarRegistrosSedeConExportacion;
     window.vaciarBorrador = vaciarBorrador;
@@ -3989,6 +4395,9 @@
     window.abrirModalEditarRol = abrirModalEditarRol;
     window.cerrarModalEditarRol = cerrarModalEditarRol;
     window.eliminarRol = eliminarRol;
+    window.abrirModalEditarValija = abrirModalEditarValija;
+    window.cerrarModalEditarValija = cerrarModalEditarValija;
+    window.eliminarDestinoValija = eliminarDestinoValija;
     window.cerrarSesion = cerrarSesion;
   </script>
 </body>
