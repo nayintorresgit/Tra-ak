@@ -1,0 +1,3995 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trazabilidad de Documentos - Familia Center 01 (Plaza Lago)</title>
+  <!-- Librería SheetJS para leer y generar archivos Excel (.xlsx) reales -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-hover: #172554;
+      --secondary: #0f766e;
+      --accent: #2563eb;
+      --bg: #eef2f6;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warning: #d97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    /* Pantalla de Login */
+    .login-wrapper {
+      min-height: calc(100vh - 40px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .login-card {
+      background: var(--card);
+      width: 100%;
+      max-width: 420px;
+      border-radius: 16px;
+      padding: 30px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12);
+      border: 1px solid #e2e8f0;
+      border-top: 6px solid var(--primary);
+    }
+
+    .login-card h2 {
+      font-size: 1.4rem;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .login-card p {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+
+    .login-status {
+      font-size: 0.82rem;
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: 6px;
+      display: none;
+    }
+
+    .login-status.error {
+      display: block;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    .login-status.info {
+      display: block;
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #93c5fd;
+    }
+
+    /* Encabezado superior */
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%);
+      color: white;
+      padding: 20px 24px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+    }
+
+    header h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    header p {
+      font-size: 0.84rem;
+      opacity: 0.88;
+      margin-top: 3px;
+    }
+
+    .header-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .meta-config {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(6px);
+      padding: 10px 14px;
+      border-radius: 10px;
+      align-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .meta-config label {
+      font-size: 0.72rem;
+      display: block;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      opacity: 0.9;
+      margin-bottom: 2px;
+    }
+
+    .meta-config input,
+    .meta-config select {
+      background: rgba(255, 255, 255, 0.96);
+      border: none;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .session-pill {
+      background: rgba(15, 23, 42, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sync-tag {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 700;
+    }
+
+    /* Pestañas de navegación */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 10px 16px;
+      background: #e2e8f0;
+      color: #334155;
+      border: none;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.18s;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .tab-btn:hover {
+      background: #cbd5e1;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 4px 10px rgba(30, 58, 138, 0.25);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* Menú de Inicio Renovado */
+    .inicio-hero {
+      background: linear-gradient(120deg, #eff6ff 0%, #f0fdf4 100%);
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 18px 22px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .inicio-hero h2 {
+      font-size: 1.2rem;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .inicio-hero p {
+      font-size: 0.88rem;
+      color: #475569;
+    }
+
+    .inicio-stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-chip {
+      background: white;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.8rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .stat-chip strong {
+      display: block;
+      font-size: 1rem;
+      color: var(--primary);
+    }
+
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px;
+    }
+
+    .module-card {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .module-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary), #3b82f6);
+    }
+
+    .module-card:hover:not(.locked) {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.1);
+      border-color: #93c5fd;
+    }
+
+    .module-card.locked {
+      opacity: 0.55;
+      background: #f8fafc;
+    }
+
+    .module-card.locked::before {
+      background: #94a3b8;
+    }
+
+    .module-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: #eff6ff;
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      margin-bottom: 10px;
+    }
+
+    .module-card h3 {
+      font-size: 1.05rem;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    .module-card p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* Tarjetas */
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      border: 1px solid #e2e8f0;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #f1f5f9;
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .correlativo-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .correlativo-badge {
+      background: #dbeafe;
+      color: #1e40af;
+      border: 1px solid #93c5fd;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    .readonly-banner {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .depto-detectado-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 7px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #334155;
+      min-height: 37px;
+    }
+
+    /* Formularios */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      position: relative;
+    }
+
+    .form-group label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .form-group input,
+    .form-group select {
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.9rem;
+      background: #fff;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .perm-matrix {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.85rem;
+    }
+
+    .perm-matrix th, .perm-matrix td {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      text-align: center;
+    }
+
+    .perm-matrix th:first-child, .perm-matrix td:first-child {
+      text-align: left;
+      font-weight: 600;
+    }
+
+    .autocomplete-box {
+      position: relative;
+    }
+
+    .autocomplete-suggestions {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: white;
+      border: 1px solid var(--accent);
+      border-top: none;
+      border-radius: 0 0 7px 7px;
+      max-height: 190px;
+      overflow-y: auto;
+      z-index: 50;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12);
+    }
+
+    .autocomplete-suggestions.show {
+      display: block;
+    }
+
+    .suggestion-item {
+      padding: 8px 11px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #f1f5f9;
+      gap: 8px;
+    }
+
+    .suggestion-item:hover,
+    .suggestion-item.active {
+      background: #eff6ff;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .suggestion-rif {
+      font-size: 0.76rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* Botones */
+    .btn {
+      padding: 9px 15px;
+      border: none;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.18s;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover:not(:disabled), .btn-primary:focus:not(:disabled) { background: var(--primary-hover); }
+
+    .btn-success { background: var(--success); color: white; }
+    .btn-success:hover:not(:disabled) { background: #15803d; }
+
+    .btn-warning { background: var(--warning); color: white; }
+    .btn-warning:hover:not(:disabled) { background: #b45309; }
+
+    .btn-excel { background: #107c41; color: white; }
+    .btn-excel:hover:not(:disabled) { background: #0b5a2f; }
+
+    .btn-print { background: #334155; color: white; }
+    .btn-print:hover:not(:disabled) { background: #1e293b; }
+
+    .btn-outline {
+      background: white;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover:not(:disabled) { background: #f8fafc; }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+      padding: 5px 9px;
+      font-size: 0.8rem;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-edit {
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 5px 9px;
+      font-size: 0.8rem;
+    }
+    .btn-edit:hover:not(:disabled) {
+      background: #0284c7;
+      color: white;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+    }
+
+    /* Tablas */
+    .table-wrapper {
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      background: white;
+    }
+
+    thead {
+      background: #f8fafc;
+      border-bottom: 2px solid var(--border);
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 13px;
+      font-weight: 700;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 13px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    tr.highlight-row {
+      background-color: #fef08a !important;
+      transition: background-color 0.4s ease;
+    }
+
+    .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+
+    .badge-conta { background: #dbeafe; color: #1e40af; }
+    .badge-admin { background: #fef3c7; color: #92400e; }
+    .badge-otro  { background: #e2e8f0; color: #334155; }
+    .badge-rel   { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .badge-ro    { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+
+    .empty-state {
+      text-align: center;
+      padding: 30px 15px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .batch-footer {
+      margin-top: 16px;
+      padding-top: 15px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* Modales */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      z-index: 1000;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 30px 15px;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-backdrop.dialog-center {
+      align-items: center;
+      z-index: 1200;
+    }
+
+    .modal-box {
+      background: white;
+      width: 100%;
+      max-width: 960px;
+      border-radius: 12px;
+      padding: 25px;
+      box-shadow: 0 20px 35px rgba(0,0,0,0.25);
+    }
+
+    .dialog-box {
+      background: white;
+      width: 100%;
+      max-width: 600px;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 25px 40px rgba(0, 0, 0, 0.3);
+      border-top: 5px solid var(--primary);
+    }
+
+    .dialog-box.alert-danger {
+      border-top-color: var(--danger);
+    }
+
+    .dialog-box.excel-modal {
+      border-top-color: #107c41;
+    }
+
+    .dialog-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+
+    .dialog-text {
+      font-size: 0.94rem;
+      color: #334155;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .dialog-highlight {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      margin-bottom: 18px;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .upload-dropzone {
+      border: 2px dashed #94a3b8;
+      border-radius: 8px;
+      padding: 18px;
+      text-align: center;
+      background: #f8fafc;
+      margin-bottom: 14px;
+    }
+
+    .preview-summary {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      color: #14532d;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 15px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .print-sheet {
+      border: 1px solid #94a3b8;
+      padding: 22px;
+      background: white;
+    }
+
+    .print-sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 12px;
+      margin-bottom: 15px;
+    }
+
+    .print-sheet-header h2 {
+      font-size: 1.2rem;
+      text-transform: uppercase;
+      color: #0f172a;
+    }
+
+    .print-rel-number {
+      font-size: 1.3rem;
+      font-weight: 800;
+      border: 2px solid #0f172a;
+      padding: 5px 14px;
+      border-radius: 6px;
+    }
+
+    .print-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px 20px;
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+      background: #f8fafc;
+      padding: 10px 14px;
+      border: 1px solid #cbd5e1;
+    }
+
+    .signatures {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 50px;
+      margin-top: 55px;
+      text-align: center;
+      font-size: 0.82rem;
+    }
+
+    .sig-line {
+      border-top: 1px solid #0f172a;
+      padding-top: 6px;
+    }
+
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+      .container, .modal-actions {
+        display: none !important;
+      }
+      .modal-backdrop {
+        position: static;
+        background: none;
+        padding: 0;
+        display: block !important;
+      }
+      .modal-backdrop.dialog-center {
+        display: none !important;
+      }
+      .modal-box {
+        box-shadow: none;
+        padding: 0;
+        max-width: 100%;
+      }
+      .print-sheet {
+        border: none;
+        padding: 0;
+      }
+      table, th, td {
+        border: 1px solid #334155 !important;
+      }
+      th {
+        background: #e2e8f0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <datalist id="lista-proveedores"></datalist>
+
+  <!-- ===================================================================== -->
+  <!-- PANTALLA DE INICIO DE SESIÓN                                          -->
+  <!-- ===================================================================== -->
+  <div id="login-screen" class="login-wrapper">
+    <div class="login-card">
+      <h2>Iniciar Sesión</h2>
+      <p>Sistema de Trazabilidad · Base de Datos Cifrada por Sede</p>
+      <form id="form-login" style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="form-group">
+          <label for="login-usuario">Usuario</label>
+          <input type="text" id="login-usuario" placeholder="nombre de usuario" required autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="login-clave">Clave</label>
+          <input type="password" id="login-clave" placeholder="Ingrese su clave" required autocomplete="current-password" />
+        </div>
+        <button type="submit" id="btn-login" class="btn btn-primary" style="margin-top: 4px;">Entrar al Sistema</button>
+      </form>
+      <div id="login-status" class="login-status"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APLICACIÓN PRINCIPAL                                                  -->
+  <!-- ===================================================================== -->
+  <div id="app-screen" class="container" style="display: none;">
+    <header>
+      <div>
+        <h1>Control de Trazabilidad de Documentos</h1>
+        <p>El departamento de cada relación se toma según el proveedor · Catálogo global de proveedores</p>
+      </div>
+      <div class="header-right">
+        <div class="meta-config">
+          <div id="caja-sede-admin" style="display: none;">
+            <label for="selector-sede-trabajo">Sede de Trabajo (Admin)</label>
+            <select id="selector-sede-trabajo" onchange="cambiarSedeActivaAdmin()"></select>
+          </div>
+          <div id="caja-sede-fija">
+            <label for="cfg-sede">Sede Asignada</label>
+            <input type="text" id="cfg-sede" readonly />
+          </div>
+          <div>
+            <label for="cfg-operador">Operador Responsable</label>
+            <input type="text" id="cfg-operador" />
+          </div>
+        </div>
+        <div class="session-pill">
+          <div>
+            <div style="font-weight: 700;" id="sesion-usuario-label"></div>
+            <div style="font-size: 0.72rem; opacity: 0.88;" id="sesion-rol-sede-label"></div>
+          </div>
+          <span class="sync-tag" id="sync-status">CIFRADO ACTIVO</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="cerrarSesion()">Salir</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navegación por Pestañas -->
+    <div class="tabs">
+      <button class="tab-btn active" id="nav-tab-inicio" onclick="cambiarTab('tab-inicio', this)">🏠 Menú de Inicio</button>
+      <button class="tab-btn" id="nav-tab-crear" onclick="cambiarTab('tab-crear', this)">1. Borrador de Envío</button>
+      <button class="tab-btn" id="nav-tab-historial" onclick="cambiarTab('tab-historial', this)">2. Relaciones Creadas (<span id="count-relaciones">0</span>)</button>
+      <button class="tab-btn" id="nav-tab-buscador" onclick="cambiarTab('tab-buscador', this)">3. Buscador Global</button>
+      <button class="tab-btn" id="nav-tab-proveedores" onclick="cambiarTab('tab-proveedores', this)">4. Proveedores (<span id="count-proveedores">0</span>)</button>
+      <button class="tab-btn" id="nav-tab-usuarios" style="display: none;" onclick="cambiarTab('tab-usuarios', this)">5. Usuarios (<span id="count-usuarios">0</span>)</button>
+      <button class="tab-btn" id="nav-tab-roles" style="display: none;" onclick="cambiarTab('tab-roles', this)">6. Roles y Permisos (<span id="count-roles">0</span>)</button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 0: MENÚ DE INICIO                                             -->
+    <!-- ===================================================================== -->
+    <div id="tab-inicio" class="tab-content active">
+      <div class="inicio-hero">
+        <div>
+          <h2>Bienvenido al Panel de Trazabilidad</h2>
+          <p>Sede activa de trabajo: <strong id="inicio-sede-texto"></strong> · Acceso: <strong id="inicio-acceso-sede-texto"></strong></p>
+        </div>
+        <div class="inicio-stats">
+          <div class="stat-chip">
+            <span>Relaciones en Sede</span>
+            <strong id="stat-relaciones">0</strong>
+          </div>
+          <div class="stat-chip">
+            <span>Docs en Borrador</span>
+            <strong id="stat-borrador">0</strong>
+          </div>
+          <div class="stat-chip">
+            <span>Proveedores Globales</span>
+            <strong id="stat-proveedores">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="modules-grid" id="inicio-modulos-grid"></div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 1: BORRADOR GUIADO POR DEPARTAMENTO DEL PROVEEDOR           -->
+    <!-- ===================================================================== -->
+    <div id="tab-crear" class="tab-content">
+      <div id="ro-banner-crear" class="readonly-banner" style="display: none;">
+        Modo Solo Lectura en Borrador de Envío: puedes consultar el borrador de la sede, pero no agregar ni registrar cambios.
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Registrar Documentos en el Borrador General (<span id="titulo-sede-borrador"></span>)</div>
+          <div class="correlativo-box">
+            <span class="correlativo-badge">Próxima Relación N°: <span id="badge-next-rel">001</span></span>
+            <button type="button" id="btn-reiniciar-correlativo" style="display: none;" class="btn btn-outline btn-sm" onclick="reiniciarCorrelativo()">
+              ↺ Reiniciar N° Relación
+            </button>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0; max-width: 320px;">
+          <div class="form-group">
+            <label for="lote-fecha-rel">Fecha de la Relación *</label>
+            <input type="date" id="lote-fecha-rel" />
+          </div>
+        </div>
+
+        <form id="form-doc-borrador" class="form-grid">
+          <div class="form-group">
+            <label for="doc-fecha-rec">Fecha de Recepción *</label>
+            <input type="date" id="doc-fecha-rec" class="step-field" required />
+          </div>
+
+          <div class="form-group autocomplete-box">
+            <label for="doc-proveedor">Proveedor *</label>
+            <input
+              type="text"
+              id="doc-proveedor"
+              class="step-field"
+              placeholder="Escriba el proveedor..."
+              required
+              autocomplete="off"
+            />
+            <div id="prov-suggestions" class="autocomplete-suggestions"></div>
+          </div>
+
+          <div class="form-group">
+            <label>Depto. Asignado al Proveedor</label>
+            <div id="depto-asignado-prov" class="depto-detectado-pill">Sin seleccionar</div>
+          </div>
+
+          <div class="form-group">
+            <label for="doc-numero" id="lbl-doc-numero">N° de Documento *</label>
+            <input type="text" id="doc-numero" class="step-field" placeholder="Ej. 0004582" required />
+          </div>
+
+          <div class="form-group">
+            <label for="doc-control">N° de Control (Opcional)</label>
+            <input type="text" id="doc-control" class="step-field" placeholder="Ej. 00-123456" />
+          </div>
+
+          <div class="form-group">
+            <label for="doc-obs">Observación / Descripción (Opcional)</label>
+            <input type="text" id="doc-obs" class="step-field" placeholder="Ej. Original y copia" />
+          </div>
+
+          <div class="form-group">
+            <button type="submit" id="btn-agregar-relacion" class="btn btn-primary step-field">Agregar a relación</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Borrador General de Documentos (<span id="borrador-total">0</span>)</div>
+          <span style="font-size: 0.85rem; color: var(--muted);">Cada documento toma el departamento de su proveedor y al registrar se separan en relaciones distintas</span>
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Proveedor</th>
+                <th>Depto. del Proveedor</th>
+                <th>Fecha Recepción</th>
+                <th>Tipo Doc.</th>
+                <th>N° Documento</th>
+                <th>N° Control</th>
+                <th>Observación</th>
+                <th>Quitar</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-borrador"></tbody>
+          </table>
+        </div>
+
+        <div class="batch-footer">
+          <div>
+            <strong>Relaciones a generar según proveedor:</strong> <span id="resumen-deptos-borrador" style="color: var(--muted);">Sin documentos</span>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="button" id="btn-vaciar-borrador" class="btn btn-outline" onclick="vaciarBorrador()">Limpiar Borrador</button>
+            <button type="button" id="btn-cerrar-repartir" class="btn btn-success" onclick="cerrarYRepartirRelacion()">
+              ✔ Registrar y Separar por Departamento (Desde N° <span id="btn-rel-num">001</span>)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 2: HISTORIAL DE RELACIONES CREADAS                            -->
+    <!-- ===================================================================== -->
+    <div id="tab-historial" class="tab-content">
+      <div id="ro-banner-historial" class="readonly-banner" style="display: none;">
+        Modo Solo Lectura en Relaciones Creadas: puedes consultar y exportar/imprimir, pero no eliminar ni reiniciar registros.
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Relaciones Generadas y Archivadas (<span id="titulo-sede-historial"></span>)</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <select id="hist-filtro-depto" onchange="renderizarHistorialRelaciones()" style="padding: 7px 10px; border-radius: 6px; border: 1px solid var(--border);">
+              <option value="">Todos los Departamentos</option>
+              <option value="Contabilidad">Contabilidad</option>
+              <option value="Administración">Administración</option>
+              <option value="General">General</option>
+            </select>
+            <button type="button" class="btn btn-excel btn-sm" onclick="exportarRelacionGeneralExcel(false)">
+              📊 Exportar Relación General (Excel)
+            </button>
+            <button type="button" id="btn-reiniciar-sede" class="btn btn-danger btn-sm" onclick="reiniciarRegistrosSedeConExportacion()">
+              🗑️ Reiniciar Registros de Esta Sede
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>N° Relación</th>
+                <th>Fecha Relación</th>
+                <th>Sede</th>
+                <th>Departamento Destino</th>
+                <th>Cant. Docs</th>
+                <th>Operador</th>
+                <th>Acciones de Lote</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-historial"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 3: BUSCADOR GLOBAL                                            -->
+    <!-- ===================================================================== -->
+    <div id="tab-buscador" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Buscador Global de Documentos (Rastreo por Relación)</div>
+          <button class="btn btn-outline btn-sm" onclick="limpiarFiltrosBuscador()">Limpiar Filtros</button>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="busq-desde">Fecha Recepción (Desde)</label>
+            <input type="date" id="busq-desde" oninput="buscarDocumentosGlobales()" />
+          </div>
+          <div class="form-group">
+            <label for="busq-hasta">Fecha Recepción (Hasta)</label>
+            <input type="date" id="busq-hasta" oninput="buscarDocumentosGlobales()" />
+          </div>
+          <div class="form-group">
+            <label for="busq-proveedor">Proveedor</label>
+            <input type="text" id="busq-proveedor" list="lista-proveedores" placeholder="Buscar proveedor..." oninput="buscarDocumentosGlobales()" />
+          </div>
+          <div class="form-group">
+            <label for="busq-numero">N° Documento o N° Control</label>
+            <input type="text" id="busq-numero" placeholder="Ej. 0004582" oninput="buscarDocumentosGlobales()" />
+          </div>
+          <div class="form-group">
+            <label for="busq-depto">Departamento</label>
+            <select id="busq-depto" onchange="buscarDocumentosGlobales()">
+              <option value="">Todos</option>
+              <option value="Contabilidad">Contabilidad</option>
+              <option value="Administración">Administración</option>
+              <option value="General">General</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Resultados Encontrados (<span id="busq-total">0</span>)</div>
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Ubicación (Relación)</th>
+                <th>Fecha Relación</th>
+                <th>Sede</th>
+                <th>Dpto. Destino</th>
+                <th>Fecha Recepción</th>
+                <th>Proveedor</th>
+                <th>Tipo</th>
+                <th>N° Documento</th>
+                <th>N° Control</th>
+                <th>Ver Lote</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-buscador"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 4: CATÁLOGO GLOBAL DE PROVEEDORES Y SOLICITUDES               -->
+    <!-- ===================================================================== -->
+    <div id="tab-proveedores" class="tab-content">
+      <div id="ro-banner-proveedores" class="readonly-banner" style="display: none;">
+        Modo Solo Lectura en Proveedores: puedes consultar el catálogo global o enviar solicitudes de creación de nuevos proveedores al administrador.
+      </div>
+
+      <!-- Notificaciones de solicitud de creación de proveedor (visible para administrador) -->
+      <div class="card" id="card-solicitudes-proveedores" style="display: none; border-left: 5px solid var(--warning);">
+        <div class="card-header">
+          <div class="card-title" style="color: #92400e;">🔔 Solicitudes de Creación de Proveedores (<span id="count-solicitudes-prov">0</span>)</div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Solicitado Por</th>
+                <th>Proveedor Propuesto</th>
+                <th>RIF</th>
+                <th>Departamento</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-solicitudes-prov"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" id="titulo-form-proveedor">Registrar Proveedor en Base Global</div>
+          <button type="button" id="btn-abrir-import-excel" class="btn btn-excel" onclick="abrirModalImportarExcel()">
+            📥 Importar Excel (CONTABILIDAD / ADMINISTRACION)
+          </button>
+        </div>
+        <form id="form-nuevo-proveedor" class="form-grid" style="max-width: 900px;">
+          <div class="form-group">
+            <label for="prov-nombre">Nombre Oficial del Proveedor *</label>
+            <input type="text" id="prov-nombre" placeholder="Ej. DISTRIBUIDORA POLAR C.A." required />
+          </div>
+          <div class="form-group">
+            <label for="prov-rif">RIF / Código (Opcional)</label>
+            <input type="text" id="prov-rif" placeholder="Ej. J-00012345-6" />
+          </div>
+          <div class="form-group">
+            <label for="prov-area">Departamento</label>
+            <select id="prov-area">
+              <option value="General">General (Ambos)</option>
+              <option value="Contabilidad">Contabilidad</option>
+              <option value="Administración">Administración</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <button type="submit" id="btn-guardar-proveedor" class="btn btn-primary">+ Guardar Proveedor</button>
+          </div>
+        </form>
+        <p style="font-size: 0.82rem; color: var(--muted); margin-top: 10px;">
+          * Base compartida para todos los usuarios. Si el rol no es Administrador, se enviará una notificación de solicitud al Administrador para su aprobación.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Proveedores Guardados (Compartidos)</div>
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <input
+              type="text"
+              id="buscar-prov-nombre"
+              placeholder="Buscar proveedor por nombre..."
+              oninput="renderizarTablaProveedores()"
+              style="padding: 6px 11px; border-radius: 6px; border: 1px solid var(--border); min-width: 220px;"
+            />
+            <select id="filtro-prov-area" onchange="renderizarTablaProveedores()" style="padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border);">
+              <option value="">Todos los Departamentos</option>
+              <option value="Contabilidad">Contabilidad</option>
+              <option value="Administración">Administración</option>
+              <option value="General">General</option>
+            </select>
+            <button type="button" class="btn btn-outline btn-sm" onclick="limpiarFiltroProveedores()">Limpiar</button>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Nombre del Proveedor</th>
+                <th>RIF / Identificador</th>
+                <th>Departamento</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-proveedores"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 5: GESTIÓN DE USUARIOS CIFRADOS (SOLO ADMINISTRADOR)        -->
+    <!-- ===================================================================== -->
+    <div id="tab-usuarios" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Crear Nuevo Usuario (Sede, Rol y Permisos Personalizables)</div>
+          <span class="badge badge-rel">Cifrado AES-256-GCM en Firebase</span>
+        </div>
+        <form id="form-nuevo-usuario">
+          <div class="form-grid" style="margin-bottom: 16px;">
+            <div class="form-group">
+              <label for="usr-nombre">Nombre de Usuario *</label>
+              <input type="text" id="usr-nombre" placeholder="nombre de usuario" required />
+            </div>
+            <div class="form-group">
+              <label for="usr-clave">Clave de Acceso *</label>
+              <input type="password" id="usr-clave" placeholder="Clave segura" required />
+            </div>
+            <div class="form-group">
+              <label for="usr-sede">Sede Asignada *</label>
+              <input type="text" id="usr-sede" list="lista-sedes-sugeridas" placeholder="Ej. FAMILIA CENTER 01 (PLAZA LAGO) o TODAS LAS SEDES" required />
+            </div>
+            <div class="form-group">
+              <label for="usr-rol">Rol Base</label>
+              <select id="usr-rol" onchange="aplicarPlantillaRolEnNuevoUsuario()">
+                <option value="OPERADOR">OPERADOR</option>
+                <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 16px;">
+            <strong style="font-size: 0.88rem; color: var(--primary);">Permisos por Módulo (puedes marcar o desmarcar libremente):</strong>
+            <div class="table-wrapper" style="margin-top: 8px;">
+              <table class="perm-matrix" id="matrix-nuevo-usuario"></table>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary">+ Crear Usuario</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Usuarios Registrados</div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Usuario</th>
+                <th>Sede Asignada</th>
+                <th>Rol</th>
+                <th>Permisos</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-usuarios"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 6: CREACIÓN Y GESTIÓN DE ROLES (SOLO ADMINISTRADOR)        -->
+    <!-- ===================================================================== -->
+    <div id="tab-roles" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Crear / Definir Rol Personalizable</div>
+          <span class="badge badge-rel">Gestión granular por módulo</span>
+        </div>
+        <form id="form-nuevo-rol">
+          <div class="form-grid" style="max-width: 420px; margin-bottom: 16px;">
+            <div class="form-group">
+              <label for="rol-nombre">Nombre del Rol *</label>
+              <input type="text" id="rol-nombre" placeholder="Ej. SUPERVISOR DE SEDE" required />
+            </div>
+          </div>
+
+          <div style="margin-bottom: 16px;">
+            <strong style="font-size: 0.88rem; color: var(--primary);">Configurar acceso por módulo:</strong>
+            <div class="table-wrapper" style="margin-top: 8px;">
+              <table class="perm-matrix" id="matrix-nuevo-rol"></table>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary">+ Guardar Rol</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Roles Configurados</div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Nombre del Rol</th>
+                <th>Detalle de Permisos</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-roles"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <datalist id="lista-sedes-sugeridas"></datalist>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL EDITAR USUARIO Y SUS PERMISOS                                    -->
+  <!-- ===================================================================== -->
+  <div id="modal-editar-usuario" class="modal-backdrop dialog-center">
+    <div class="dialog-box" style="max-width: 680px;">
+      <div class="dialog-title">Editar Usuario, Sede y Permisos</div>
+      <form id="form-editar-usuario" style="display: flex; flex-direction: column; gap: 14px;">
+        <input type="hidden" id="edit-usr-id" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="edit-usr-nombre">Nombre de Usuario *</label>
+            <input type="text" id="edit-usr-nombre" required />
+          </div>
+          <div class="form-group">
+            <label for="edit-usr-sede">Sede Asignada *</label>
+            <input type="text" id="edit-usr-sede" list="lista-sedes-sugeridas" required />
+          </div>
+          <div class="form-group">
+            <label for="edit-usr-rol">Rol</label>
+            <select id="edit-usr-rol" onchange="aplicarPlantillaRolEnEditarUsuario()">
+              <option value="OPERADOR">OPERADOR</option>
+              <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="edit-usr-clave">Nueva Clave (opcional)</label>
+            <input type="password" id="edit-usr-clave" placeholder="Dejar vacía para mantener" />
+          </div>
+        </div>
+
+        <div>
+          <strong style="font-size: 0.86rem; color: var(--primary);">Casillas de Permisos del Usuario:</strong>
+          <div class="table-wrapper" style="margin-top: 8px;">
+            <table class="perm-matrix" id="matrix-editar-usuario"></table>
+          </div>
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-outline" onclick="cerrarModalEditarUsuario()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL EDITAR ROL                                                      -->
+  <!-- ===================================================================== -->
+  <div id="modal-editar-rol" class="modal-backdrop dialog-center">
+    <div class="dialog-box" style="max-width: 640px;">
+      <div class="dialog-title">Editar Rol</div>
+      <form id="form-editar-rol" style="display: flex; flex-direction: column; gap: 14px;">
+        <input type="hidden" id="edit-rol-id" />
+        <div class="form-group" style="max-width: 340px;">
+          <label for="edit-rol-nombre">Nombre del Rol *</label>
+          <input type="text" id="edit-rol-nombre" required />
+        </div>
+        <div class="table-wrapper">
+          <table class="perm-matrix" id="matrix-editar-rol"></table>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-outline" onclick="cerrarModalEditarRol()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Rol</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL EDITAR PROVEEDOR                                                -->
+  <!-- ===================================================================== -->
+  <div id="modal-editar-proveedor" class="modal-backdrop dialog-center">
+    <div class="dialog-box">
+      <div class="dialog-title">Editar Proveedor Global</div>
+      <form id="form-editar-proveedor" style="display: flex; flex-direction: column; gap: 14px;">
+        <input type="hidden" id="edit-prov-id" />
+        <div class="form-group">
+          <label for="edit-prov-nombre">Nombre del Proveedor *</label>
+          <input type="text" id="edit-prov-nombre" required />
+        </div>
+        <div class="form-group">
+          <label for="edit-prov-rif">RIF / Identificador (Opcional)</label>
+          <input type="text" id="edit-prov-rif" />
+        </div>
+        <div class="form-group">
+          <label for="edit-prov-depto">Departamento Dirigido *</label>
+          <select id="edit-prov-depto">
+            <option value="Contabilidad">Contabilidad</option>
+            <option value="Administración">Administración</option>
+            <option value="General">General (Ambos)</option>
+          </select>
+        </div>
+        <div class="dialog-actions" style="margin-top: 6px;">
+          <button type="button" class="btn btn-outline" onclick="cerrarModalEditarProveedor()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL IMPORTAR PROVEEDORES DESDE EXCEL                                -->
+  <!-- ===================================================================== -->
+  <div id="modal-importar-excel" class="modal-backdrop dialog-center">
+    <div class="dialog-box excel-modal">
+      <div class="dialog-title" style="color: #107c41;">📥 Importar Proveedores desde Excel</div>
+      <div class="dialog-text">
+        Selecciona un archivo Excel (<strong>.xlsx</strong>, <strong>.xls</strong> o <strong>.csv</strong>) que contenga:
+        <ul style="margin: 8px 0 0 18px; font-size: 0.88rem;">
+          <li>Hoja <strong>CONTABILIDAD</strong> para proveedores de Contabilidad.</li>
+          <li>Hoja <strong>ADMINISTRACION</strong> para proveedores de Administración.</li>
+        </ul>
+      </div>
+
+      <div class="upload-dropzone">
+        <input type="file" id="input-archivo-excel" accept=".xlsx,.xls,.csv" onchange="procesarArchivoExcelProveedores(this)" />
+        <p style="font-size: 0.78rem; color: var(--muted); margin-top: 8px;">
+          Columna A: Nombre del proveedor · Columna B (opcional): RIF
+        </p>
+      </div>
+
+      <div id="resumen-importacion-excel" class="preview-summary"></div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-outline" onclick="cerrarModalImportarExcel()">Cancelar</button>
+        <button type="button" id="btn-confirmar-importar-excel" class="btn btn-excel" onclick="confirmarImportacionProveedores()" disabled>
+          ✔ Importar Proveedores
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL DE VISTA PREVIA E IMPRESIÓN DE RELACIÓN                         -->
+  <!-- ===================================================================== -->
+  <div id="modal-relacion" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-actions">
+        <div>
+          <strong style="font-size: 1.05rem; color: var(--primary);">Detalle de Relación de Documentos</strong>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="btn btn-excel" id="modal-btn-excel">📊 Guardar Excel (.xlsx) en Escritorio</button>
+          <button class="btn btn-print" onclick="window.print()">🖨️ Imprimir Relación</button>
+          <button class="btn btn-outline" onclick="cerrarModalRelacion()">✕ Cerrar</button>
+        </div>
+      </div>
+
+      <div class="print-sheet" id="print-area">
+        <div class="print-sheet-header">
+          <div>
+            <h2>Relación de Entrega de Documentos</h2>
+            <p style="font-size: 0.9rem; margin-top: 4px;"><strong>Sede Origen:</strong> <span id="p-sede"></span></p>
+            <p style="font-size: 0.9rem;"><strong>Departamento Destino:</strong> <span id="p-depto"></span></p>
+          </div>
+          <div class="print-rel-number">
+            RELACIÓN N° <span id="p-numero">001</span>
+          </div>
+        </div>
+
+        <div class="print-meta-grid">
+          <div><strong>Fecha de la Relación:</strong> <span id="p-fecha-rel"></span></div>
+          <div><strong>Operador Responsable:</strong> <span id="p-operador"></span></div>
+          <div><strong>Total de Documentos:</strong> <span id="p-total-docs"></span></div>
+          <div><strong>Fecha/Hora Impresión:</strong> <span id="p-fecha-imp"></span></div>
+        </div>
+
+        <div class="table-wrapper" style="border: none;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 40px;">#</th>
+                <th>Fecha Recepción</th>
+                <th>Proveedor</th>
+                <th>Tipo Documento</th>
+                <th id="p-col-doc">N° Documento</th>
+                <th>N° Control</th>
+                <th>Observación</th>
+              </tr>
+            </thead>
+            <tbody id="p-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="signatures">
+          <div class="sig-line">
+            <strong>Entregado Por:</strong><br />
+            <span id="p-firma-operador">Nayin Torres</span><br />
+            Operador / Sede Origen
+          </div>
+          <div class="sig-line">
+            <strong>Recibido Conforme (<span id="p-firma-depto">Dpto</span>):</strong><br />
+            Nombre, Firma y Sello<br />
+            Fecha / Hora de Recepción
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- POP-UP 1: NUEVO PROVEEDOR (REGISTRO DIRECTO O SOLICITUD A ADMIN)      -->
+  <!-- ===================================================================== -->
+  <div id="modal-nuevo-proveedor" class="modal-backdrop dialog-center">
+    <div class="dialog-box">
+      <div class="dialog-title" id="titulo-modal-nuevo-prov">Proveedor no encontrado</div>
+      <div class="dialog-text" id="texto-modal-nuevo-prov">
+        Este proveedor no está registrado, ¿desea registrarlo?
+        <div class="dialog-highlight" style="margin-top: 10px; margin-bottom: 0;">
+          Proveedor: <strong id="confirm-prov-nombre" style="color: var(--primary);"></strong>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="btn-prov-no" class="btn btn-outline">No</button>
+        <button type="button" id="btn-prov-si" class="btn btn-primary">Sí</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- POP-UP 2: ALERTA DE FACTURA / DOCUMENTO DUPLICADO                     -->
+  <!-- ===================================================================== -->
+  <div id="modal-duplicado" class="modal-backdrop dialog-center">
+    <div class="dialog-box alert-danger">
+      <div class="dialog-title" style="color: var(--danger);">⚠️ Número de documento ya registrado</div>
+      <div class="dialog-text">
+        El proveedor <strong id="dup-proveedor"></strong> ya tiene registrado el documento N° <strong id="dup-numero"></strong>.
+        <div class="dialog-highlight" id="dup-detalle" style="margin-top: 10px; margin-bottom: 0;"></div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="btn-dup-cambiar" class="btn btn-outline">Cambiar número de factura</button>
+        <button type="button" id="btn-dup-redirigir" class="btn btn-primary">Ir a la factura registrada</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, get, set, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBwet7xV6KVK7UkGHzct-yzSDvv3DWtVj8",
+      authDomain: "trazabilidad-71581.firebaseapp.com",
+      databaseURL: "https://trazabilidad-71581-default-rtdb.firebaseio.com",
+      projectId: "trazabilidad-71581",
+      storageBucket: "trazabilidad-71581.firebasestorage.app",
+      messagingSenderId: "905434236197",
+      appId: "1:905434236197:web:fab65bf6ce22abcd9d06cc",
+      measurementId: "G-5NFEHHGFSE"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const ADMIN_USER_DEFAULT = "NAYIN TORRES";
+    const ADMIN_PASS_DEFAULT = "Niga.3388";
+    const MASTER_SECRET_KEY  = "TRAZABILIDAD_FAMILIA_CENTER_01_PLAZA_LAGO_2026_KEY";
+    const TODAS_LAS_SEDES    = "TODAS LAS SEDES";
+    const SEDE_DEFECTO       = "FAMILIA CENTER 01 (PLAZA LAGO)";
+
+    const MODULOS_SISTEMA = [
+      { id: "crear",       icono: "📝", nombre: "1. Borrador de Envío",      desc: "Registra documentos guiados por el departamento del proveedor y sepáralos al confirmar." },
+      { id: "historial",   icono: "📁", nombre: "2. Relaciones Creadas",      desc: "Consulta las relaciones generadas, imprime formatos y exporta a Excel." },
+      { id: "buscador",    icono: "🔍", nombre: "3. Buscador Global",         desc: "Localiza documentos rápidamente por proveedor, número, fecha o departamento." },
+      { id: "proveedores", icono: "🏢", nombre: "4. Catálogo de Proveedores", desc: "Busca proveedores por nombre, consulta el catálogo o envía solicitudes de creación." }
+    ];
+
+    function permisosPorDefecto(rol) {
+      if (rol === "ADMINISTRADOR") {
+        return { crear: "RW", historial: "RW", buscador: "RW", proveedores: "RW" };
+      }
+      return { crear: "RW", historial: "RO", buscador: "RO", proveedores: "RO" };
+    }
+
+    // =========================================================================
+    // CIFRADO (SHA-256 + AES-GCM 256 BITS)
+    // =========================================================================
+    async function sha256Hex(texto) {
+      const enc = new TextEncoder().encode(texto);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", enc);
+      return Array.from(new Uint8Array(hashBuffer))
+        .map(b => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    async function derivarClaveAES(secreto) {
+      const enc = new TextEncoder().encode(secreto);
+      const hash = await crypto.subtle.digest("SHA-256", enc);
+      return crypto.subtle.importKey("raw", hash, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+    }
+
+    async function cifrarObjeto(obj, claveSecreta = MASTER_SECRET_KEY) {
+      const key = await derivarClaveAES(claveSecreta);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const encoded = new TextEncoder().encode(JSON.stringify(obj));
+      const cipherBuffer = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoded);
+      return {
+        iv: Array.from(iv),
+        data: Array.from(new Uint8Array(cipherBuffer))
+      };
+    }
+
+    async function descifrarObjeto(payload, claveSecreta = MASTER_SECRET_KEY) {
+      if (!payload || !payload.iv || !payload.data) return null;
+      const key = await derivarClaveAES(claveSecreta);
+      const iv = new Uint8Array(payload.iv);
+      const cipherBytes = new Uint8Array(payload.data);
+      const plainBuffer = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipherBytes);
+      return JSON.parse(new TextDecoder().decode(plainBuffer));
+    }
+
+    function sanitizarClaveFirebase(texto) {
+      return encodeURIComponent(String(texto || "").trim().toUpperCase()).replace(/\./g, "%2E");
+    }
+
+    // =========================================================================
+    // ESTADO GLOBAL: USUARIOS, ROLES, SEDES, PROVEEDORES Y SOLICITUDES
+    // =========================================================================
+    let sesionActual = null;
+    let usuariosLista = [];
+    let rolesLista = [];
+
+    let sedeActiva = SEDE_DEFECTO;
+    let sedesCatalogo = [SEDE_DEFECTO];
+    let sedesData = {};
+    let proveedores = [];
+    let solicitudesProveedores = [];
+
+    const loginScreen      = document.getElementById("login-screen");
+    const appScreen        = document.getElementById("app-screen");
+    const loginStatus      = document.getElementById("login-status");
+    const inputSede        = document.getElementById("cfg-sede");
+    const selectSedeAdm    = document.getElementById("selector-sede-trabajo");
+    const inputOperador    = document.getElementById("cfg-operador");
+    const badgeDeptoProv   = document.getElementById("depto-asignado-prov");
+    const inputFechaRel    = document.getElementById("lote-fecha-rel");
+    const inputFechaRec    = document.getElementById("doc-fecha-rec");
+    const inputProveedor   = document.getElementById("doc-proveedor");
+    const inputNumeroDoc   = document.getElementById("doc-numero");
+    const sugBox           = document.getElementById("prov-suggestions");
+    const formBorrador     = document.getElementById("form-doc-borrador");
+
+    let sugerenciasActuales = [];
+    let indiceSugerenciaActiva = -1;
+    let dialogoActivo = false;
+    let proveedoresPendientesExcel = [];
+
+    function tieneTodasLasSedes() {
+      return sesionActual && sesionActual.sedeAsignada === TODAS_LAS_SEDES;
+    }
+
+    function puedeReiniciarCorrelativo() {
+      return sesionActual && sesionActual.rol === "ADMINISTRADOR" && tieneTodasLasSedes();
+    }
+
+    function asegurarSedeEnMemoria(nombreSede) {
+      const key = (nombreSede || SEDE_DEFECTO).trim().toUpperCase();
+      if (!sedesCatalogo.includes(key) && key !== TODAS_LAS_SEDES) {
+        sedesCatalogo.push(key);
+      }
+      if (!sedesData[key]) {
+        sedesData[key] = {
+          relaciones: [],
+          borrador: [],
+          correlativo: 1
+        };
+      }
+      return sedesData[key];
+    }
+
+    function getEstadoSedeActiva() {
+      return asegurarSedeEnMemoria(sedeActiva);
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN DE ADMIN, ROLES, SEDES Y PROVEEDORES EN FIREBASE
+    // =========================================================================
+    async function asegurarDatosBaseFirebase() {
+      const rolesSnap = await get(ref(db, "rolesCifrados"));
+      if (!rolesSnap.exists()) {
+        const rolesBase = [
+          {
+            id: "ROLE_ADMINISTRADOR",
+            nombre: "ADMINISTRADOR",
+            permisos: { crear: "RW", historial: "RW", buscador: "RW", proveedores: "RW" }
+          },
+          {
+            id: "ROLE_OPERADOR",
+            nombre: "OPERADOR",
+            permisos: { crear: "RW", historial: "RO", buscador: "RO", proveedores: "RO" }
+          },
+          {
+            id: "ROLE_SOLO_LECTURA",
+            nombre: "SOLO LECTURA",
+            permisos: { crear: "RO", historial: "RO", buscador: "RO", proveedores: "RO" }
+          }
+        ];
+        await set(ref(db, "rolesCifrados"), await cifrarObjeto(rolesBase));
+      }
+
+      const provSnap = await get(ref(db, "catalogoProveedoresCifrado"));
+      if (!provSnap.exists()) {
+        await set(ref(db, "catalogoProveedoresCifrado"), await cifrarObjeto([]));
+      }
+
+      const solSnap = await get(ref(db, "solicitudesProveedoresCifrado"));
+      if (!solSnap.exists()) {
+        await set(ref(db, "solicitudesProveedoresCifrado"), await cifrarObjeto([]));
+      }
+
+      const sedeKey = sanitizarClaveFirebase(SEDE_DEFECTO);
+      const sedeSnap = await get(ref(db, `sedesCifrado/${sedeKey}`));
+      if (!sedeSnap.exists()) {
+        await set(ref(db, `sedesCifrado/${sedeKey}`), await cifrarObjeto({
+          sede: SEDE_DEFECTO,
+          relaciones: [],
+          borrador: [],
+          correlativo: 1
+        }));
+      }
+
+      const adminId = sanitizarClaveFirebase(ADMIN_USER_DEFAULT);
+      const adminRef = ref(db, `usuarios/${adminId}`);
+      const snap = await get(adminRef);
+
+      if (!snap.exists()) {
+        const hashClave = await sha256Hex(ADMIN_PASS_DEFAULT);
+        const perfilCifrado = await cifrarObjeto({
+          usuario: ADMIN_USER_DEFAULT,
+          rol: "ADMINISTRADOR",
+          sedeAsignada: TODAS_LAS_SEDES,
+          permisos: permisosPorDefecto("ADMINISTRADOR"),
+          hashClave
+        });
+
+        await set(adminRef, {
+          userId: adminId,
+          usuario: ADMIN_USER_DEFAULT,
+          rol: "ADMINISTRADOR",
+          sedeAsignada: TODAS_LAS_SEDES,
+          credencialesCifradas: perfilCifrado,
+          actualizadoEn: Date.now()
+        });
+      }
+    }
+
+    async function cargarRolesUsuariosYCatalogos() {
+      const rolesSnap = await get(ref(db, "rolesCifrados"));
+      rolesLista = [];
+      if (rolesSnap.exists()) {
+        const desc = await descifrarObjeto(rolesSnap.val());
+        if (Array.isArray(desc)) rolesLista = desc;
+      }
+      document.getElementById("count-roles").textContent = rolesLista.length;
+
+      const usersSnap = await get(ref(db, "usuarios"));
+      usuariosLista = [];
+      sedesCatalogo = [SEDE_DEFECTO];
+
+      if (usersSnap.exists()) {
+        const raw = usersSnap.val();
+        for (const [key, val] of Object.entries(raw)) {
+          let perfilDesc = null;
+          if (val.credencialesCifradas) {
+            perfilDesc = await descifrarObjeto(val.credencialesCifradas);
+          }
+          const sedeUsr = (perfilDesc?.sedeAsignada || perfilDesc?.sede || val.sedeAsignada || val.sede || SEDE_DEFECTO).toUpperCase();
+          if (sedeUsr && sedeUsr !== TODAS_LAS_SEDES && !sedesCatalogo.includes(sedeUsr)) {
+            sedesCatalogo.push(sedeUsr);
+          }
+
+          usuariosLista.push({
+            userId: val.userId || key,
+            usuario: (perfilDesc?.usuario || val.usuario || key).toUpperCase(),
+            rol: (perfilDesc?.rol || val.rol || "OPERADOR").toUpperCase(),
+            sedeAsignada: sedeUsr,
+            permisos: perfilDesc?.permisos || permisosPorDefecto(perfilDesc?.rol || val.rol || "OPERADOR")
+          });
+        }
+      }
+      document.getElementById("count-usuarios").textContent = usuariosLista.length;
+
+      const provSnap = await get(ref(db, "catalogoProveedoresCifrado"));
+      proveedores = [];
+      if (provSnap.exists()) {
+        const descProv = await descifrarObjeto(provSnap.val());
+        if (Array.isArray(descProv)) {
+          proveedores = descProv.map(p => ({
+            ...p,
+            nombre: String(p.nombre || "").toUpperCase(),
+            departamento: p.departamento || "General"
+          }));
+        }
+      }
+
+      const solSnap = await get(ref(db, "solicitudesProveedoresCifrado"));
+      solicitudesProveedores = [];
+      if (solSnap.exists()) {
+        const descSol = await descifrarObjeto(solSnap.val());
+        if (Array.isArray(descSol)) solicitudesProveedores = descSol;
+      }
+    }
+
+    async function guardarProveedoresCompartidos() {
+      proveedores.sort((a, b) => a.nombre.localeCompare(b.nombre));
+      await set(ref(db, "catalogoProveedoresCifrado"), await cifrarObjeto(proveedores));
+    }
+
+    async function guardarSolicitudesProveedores() {
+      await set(ref(db, "solicitudesProveedoresCifrado"), await cifrarObjeto(solicitudesProveedores));
+    }
+
+    async function guardarRolesEnFirebase() {
+      await set(ref(db, "rolesCifrados"), await cifrarObjeto(rolesLista));
+      document.getElementById("count-roles").textContent = rolesLista.length;
+    }
+
+    // =========================================================================
+    // CARGA Y GUARDADO DE INFORMACIÓN CIFRADA POR SEDE
+    // =========================================================================
+    async function cargarDatosSedesDesdeFirebase() {
+      sedesData = {};
+      for (const sNombre of sedesCatalogo) {
+        const sKey = sanitizarClaveFirebase(sNombre);
+        const snap = await get(ref(db, `sedesCifrado/${sKey}`));
+        if (snap.exists()) {
+          const desc = await descifrarObjeto(snap.val());
+          if (desc) {
+            sedesData[sNombre] = {
+              relaciones: Array.isArray(desc.relaciones) ? desc.relaciones : [],
+              borrador: Array.isArray(desc.borrador) ? desc.borrador : [],
+              correlativo: parseInt(desc.correlativo, 10) || 1
+            };
+          }
+        }
+        if (!sedesData[sNombre]) {
+          sedesData[sNombre] = { relaciones: [], borrador: [], correlativo: 1 };
+        }
+      }
+
+      const legacySnap = await get(ref(db, `usuarios/${sesionActual.userId}/datosCifrados`));
+      if (legacySnap.exists()) {
+        const legacyData = await descifrarObjeto(legacySnap.val());
+        if (legacyData) {
+          if (legacyData.sedesData && typeof legacyData.sedesData === "object") {
+            for (const [k, v] of Object.entries(legacyData.sedesData)) {
+              const kUpper = k.toUpperCase();
+              if (kUpper !== TODAS_LAS_SEDES) {
+                const target = asegurarSedeEnMemoria(kUpper);
+                if ((v.relaciones || []).length > 0 && target.relaciones.length === 0) {
+                  target.relaciones = v.relaciones;
+                  target.borrador = v.borrador || [];
+                  target.correlativo = v.correlativo || 1;
+                  await guardarSedeEnFirebase(kUpper);
+                }
+              }
+            }
+          } else if (Array.isArray(legacyData.relaciones) && legacyData.relaciones.length > 0) {
+            const targetSede = tieneTodasLasSedes() ? SEDE_DEFECTO : sesionActual.sedeAsignada;
+            const target = asegurarSedeEnMemoria(targetSede);
+            if (target.relaciones.length === 0) {
+              target.relaciones = legacyData.relaciones;
+              target.borrador = legacyData.borrador || [];
+              target.correlativo = legacyData.correlativo || 1;
+              await guardarSedeEnFirebase(targetSede);
+            }
+          }
+          if (Array.isArray(legacyData.proveedores) && legacyData.proveedores.length > 0 && proveedores.length === 0) {
+            proveedores = legacyData.proveedores;
+            await guardarProveedoresCompartidos();
+          }
+        }
+      }
+    }
+
+    async function guardarSedeEnFirebase(nombreSede = sedeActiva) {
+      if (!sesionActual) return;
+      const keySede = (nombreSede || sedeActiva).trim().toUpperCase();
+      if (!keySede || keySede === TODAS_LAS_SEDES) return;
+
+      const estado = asegurarSedeEnMemoria(keySede);
+      const syncTag = document.getElementById("sync-status");
+      try {
+        if (syncTag) syncTag.textContent = "CIFRANDO...";
+        const payload = {
+          sede: keySede,
+          relaciones: estado.relaciones || [],
+          borrador: estado.borrador || [],
+          correlativo: estado.correlativo || 1,
+          actualizadoPor: sesionActual.usuario,
+          actualizadoEn: Date.now()
+        };
+        const cifrado = await cifrarObjeto(payload);
+        await set(ref(db, `sedesCifrado/${sanitizarClaveFirebase(keySede)}`), cifrado);
+        if (syncTag) syncTag.textContent = "CIFRADO ACTIVO";
+      } catch (err) {
+        if (syncTag) syncTag.textContent = "ERROR SYNC";
+        console.error("Error guardando sede en Firebase:", err);
+      }
+    }
+
+    // =========================================================================
+    // LOGIN Y LOGOUT
+    // =========================================================================
+    document.getElementById("form-login").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      const usrInput = document.getElementById("login-usuario").value.trim().toUpperCase();
+      const passInput = document.getElementById("login-clave").value;
+      const btnLogin = document.getElementById("btn-login");
+
+      loginStatus.className = "login-status info";
+      loginStatus.textContent = "Verificando credenciales cifradas en Firebase...";
+      btnLogin.disabled = true;
+
+      try {
+        await asegurarDatosBaseFirebase();
+        await cargarRolesUsuariosYCatalogos();
+
+        const userId = sanitizarClaveFirebase(usrInput);
+        const userSnap = await get(ref(db, `usuarios/${userId}`));
+
+        if (!userSnap.exists()) {
+          loginStatus.className = "login-status error";
+          loginStatus.textContent = "Usuario no encontrado.";
+          btnLogin.disabled = false;
+          return;
+        }
+
+        const userRecord = userSnap.val();
+        const credsDescifradas = await descifrarObjeto(userRecord.credencialesCifradas);
+        const hashIngresado = await sha256Hex(passInput);
+
+        if (!credsDescifradas || credsDescifradas.hashClave !== hashIngresado) {
+          loginStatus.className = "login-status error";
+          loginStatus.textContent = "Clave incorrecta.";
+          btnLogin.disabled = false;
+          return;
+        }
+
+        const rolUpper = (credsDescifradas.rol || userRecord.rol || "OPERADOR").toUpperCase();
+        const sedeAsig = (credsDescifradas.sedeAsignada || credsDescifradas.sede || userRecord.sedeAsignada || SEDE_DEFECTO).toUpperCase();
+
+        sesionActual = {
+          userId,
+          usuario: (credsDescifradas.usuario || userRecord.usuario || usrInput).toUpperCase(),
+          rol: rolUpper,
+          sedeAsignada: sedeAsig,
+          permisos: credsDescifradas.permisos || permisosPorDefecto(rolUpper)
+        };
+
+        sedeActiva = sedeAsig === TODAS_LAS_SEDES ? SEDE_DEFECTO : sedeAsig;
+        asegurarSedeEnMemoria(sedeActiva);
+
+        await cargarDatosSedesDesdeFirebase();
+
+        loginScreen.style.display = "none";
+        appScreen.style.display = "block";
+
+        const esAdmin = sesionActual.rol === "ADMINISTRADOR";
+        document.getElementById("nav-tab-usuarios").style.display = esAdmin ? "inline-flex" : "none";
+        document.getElementById("nav-tab-roles").style.display = esAdmin ? "inline-flex" : "none";
+
+        inicializarAppPrincipal();
+        cambiarTab("tab-inicio", document.getElementById("nav-tab-inicio"));
+      } catch (err) {
+        loginStatus.className = "login-status error";
+        loginStatus.textContent = "Error al conectar con Firebase: " + err.message;
+      } finally {
+        btnLogin.disabled = false;
+      }
+    });
+
+    function cerrarSesion() {
+      sesionActual = null;
+      sedesData = {};
+      proveedores = [];
+      solicitudesProveedores = [];
+      document.getElementById("form-login").reset();
+      loginStatus.className = "login-status";
+      loginStatus.textContent = "";
+      appScreen.style.display = "none";
+      loginScreen.style.display = "flex";
+    }
+
+    // =========================================================================
+    // SELECTOR DE SEDE PARA ADMINISTRADOR CON "TODAS LAS SEDES"
+    // =========================================================================
+    function poblarSelectorSedes() {
+      const datalistSedes = document.getElementById("lista-sedes-sugeridas");
+      const opcionesSedes = [TODAS_LAS_SEDES, ...sedesCatalogo];
+      datalistSedes.innerHTML = opcionesSedes.map(s => `<option value="${escapeHtml(s)}"></option>`).join("");
+
+      const verTodas = tieneTodasLasSedes();
+      document.getElementById("caja-sede-admin").style.display = verTodas ? "block" : "none";
+      document.getElementById("caja-sede-fija").style.display = verTodas ? "none" : "block";
+
+      if (verTodas) {
+        selectSedeAdm.innerHTML = sedesCatalogo
+          .map(s => `<option value="${escapeHtml(s)}" ${s === sedeActiva ? "selected" : ""}>${escapeHtml(s)}</option>`)
+          .join("");
+      } else {
+        inputSede.value = sesionActual.sedeAsignada;
+      }
+    }
+
+    function cambiarSedeActivaAdmin() {
+      if (!tieneTodasLasSedes()) return;
+      sedeActiva = selectSedeAdm.value || SEDE_DEFECTO;
+      asegurarSedeEnMemoria(sedeActiva);
+      actualizarUI();
+    }
+
+    // =========================================================================
+    // PERMISOS Y MENÚ DE INICIO
+    // =========================================================================
+    function getPermisoModulo(modId) {
+      if (!sesionActual) return "NONE";
+      if (sesionActual.rol === "ADMINISTRADOR") return "RW";
+      return sesionActual.permisos?.[modId] || "NONE";
+    }
+
+    function aplicarPermisosEnInterfaz() {
+      if (!sesionActual) return;
+
+      const pCrear = getPermisoModulo("crear");
+      const pHist  = getPermisoModulo("historial");
+      const pBusq  = getPermisoModulo("buscador");
+      const pProv  = getPermisoModulo("proveedores");
+      const esAdmin = sesionActual.rol === "ADMINISTRADOR";
+
+      document.getElementById("nav-tab-crear").style.display = pCrear === "NONE" ? "none" : "inline-flex";
+      document.getElementById("nav-tab-historial").style.display = pHist === "NONE" ? "none" : "inline-flex";
+      document.getElementById("nav-tab-buscador").style.display = pBusq === "NONE" ? "none" : "inline-flex";
+      document.getElementById("nav-tab-proveedores").style.display = pProv === "NONE" ? "none" : "inline-flex";
+
+      const crearRW = pCrear === "RW";
+      document.getElementById("ro-banner-crear").style.display = crearRW ? "none" : "block";
+      formBorrador.querySelectorAll("input, select, button").forEach(el => {
+        el.disabled = !crearRW;
+      });
+      document.getElementById("btn-vaciar-borrador").disabled = !crearRW;
+      document.getElementById("btn-cerrar-repartir").disabled = !crearRW;
+
+      document.getElementById("btn-reiniciar-correlativo").style.display = puedeReiniciarCorrelativo() ? "inline-flex" : "none";
+
+      const histRW = pHist === "RW";
+      document.getElementById("ro-banner-historial").style.display = histRW ? "none" : "block";
+      document.getElementById("btn-reiniciar-sede").disabled = !histRW;
+
+      const provRW = pProv === "RW";
+      document.getElementById("ro-banner-proveedores").style.display = provRW ? "none" : "block";
+      document.getElementById("btn-abrir-import-excel").style.display = esAdmin ? "inline-flex" : "none";
+      document.getElementById("titulo-form-proveedor").textContent = esAdmin
+        ? "Registrar Proveedor en Base Global"
+        : "Solicitar Creación de Nuevo Proveedor (Envía Notificación al Admin)";
+      document.getElementById("btn-guardar-proveedor").textContent = esAdmin
+        ? "+ Guardar Proveedor"
+        : "📨 Enviar Solicitud al Admin";
+
+      document.getElementById("card-solicitudes-proveedores").style.display = esAdmin ? "block" : "none";
+    }
+
+    function renderizarMenuInicio() {
+      const estadoSede = getEstadoSedeActiva();
+      document.getElementById("inicio-sede-texto").textContent = sedeActiva;
+      document.getElementById("inicio-acceso-sede-texto").textContent =
+        tieneTodasLasSedes() ? "TODAS LAS SEDES (Selector activo)" : sesionActual.sedeAsignada;
+
+      document.getElementById("stat-relaciones").textContent = estadoSede.relaciones.length;
+      document.getElementById("stat-borrador").textContent = estadoSede.borrador.length;
+      document.getElementById("stat-proveedores").textContent = proveedores.length;
+
+      document.getElementById("sesion-usuario-label").textContent = sesionActual.usuario;
+      document.getElementById("sesion-rol-sede-label").textContent =
+        `${sesionActual.rol} · ${tieneTodasLasSedes() ? "TODAS LAS SEDES" : sesionActual.sedeAsignada}`;
+
+      const tarjetas = MODULOS_SISTEMA.map(m => {
+        const perm = getPermisoModulo(m.id);
+        const permitido = perm !== "NONE";
+        const badge = perm === "RW"
+          ? `<span class="badge badge-rel">Lectura / Escritura</span>`
+          : (perm === "RO"
+              ? `<span class="badge badge-ro">Solo Lectura</span>`
+              : `<span class="badge badge-otro">Sin Acceso</span>`);
+
+        return `
+          <div class="module-card ${permitido ? "" : "locked"}">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div class="module-icon">${m.icono}</div>
+                ${badge}
+              </div>
+              <h3>${escapeHtml(m.nombre)}</h3>
+              <p>${escapeHtml(m.desc)}</p>
+            </div>
+            <div>
+              <button class="btn ${permitido ? "btn-primary" : "btn-outline"} btn-sm" ${permitido ? "" : "disabled"}
+                onclick="cambiarTab('tab-${m.id}', document.getElementById('nav-tab-${m.id}'))">
+                ${permitido ? "Ingresar al Módulo →" : "Sin Acceso"}
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
+      if (sesionActual.rol === "ADMINISTRADOR") {
+        tarjetas.push(`
+          <div class="module-card">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div class="module-icon">👥</div>
+                <span class="badge badge-conta">Administrador</span>
+              </div>
+              <h3>5. Gestión de Usuarios</h3>
+              <p>Crea, edita y elimina usuarios, asigna sede o TODAS LAS SEDES y ajusta permisos.</p>
+            </div>
+            <div>
+              <button class="btn btn-primary btn-sm" onclick="cambiarTab('tab-usuarios', document.getElementById('nav-tab-usuarios'))">Ingresar al Módulo →</button>
+            </div>
+          </div>
+        `);
+        tarjetas.push(`
+          <div class="module-card">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div class="module-icon">🛡️</div>
+                <span class="badge badge-conta">Administrador</span>
+              </div>
+              <h3>6. Roles y Permisos</h3>
+              <p>Define roles personalizados con casillas de lectura/escritura o solo lectura por módulo.</p>
+            </div>
+            <div>
+              <button class="btn btn-primary btn-sm" onclick="cambiarTab('tab-roles', document.getElementById('nav-tab-roles'))">Ingresar al Módulo →</button>
+            </div>
+          </div>
+        `);
+      }
+
+      document.getElementById("inicio-modulos-grid").innerHTML = tarjetas.join("");
+    }
+
+    // =========================================================================
+    // MATRIZ DE PERMISOS, ROLES Y USUARIOS
+    // =========================================================================
+    function renderizarMatrizPermisos(contenedorId, prefijoName, permisosActuales) {
+      const tabla = document.getElementById(contenedorId);
+      if (!tabla) return;
+
+      const bodyRows = MODULOS_SISTEMA.map(m => {
+        const val = permisosActuales[m.id] || "NONE";
+        return `
+          <tr>
+            <td>${escapeHtml(m.nombre)}</td>
+            <td><input type="radio" name="${prefijoName}_${m.id}" value="RW" ${val === "RW" ? "checked" : ""} /></td>
+            <td><input type="radio" name="${prefijoName}_${m.id}" value="RO" ${val === "RO" ? "checked" : ""} /></td>
+            <td><input type="radio" name="${prefijoName}_${m.id}" value="NONE" ${val === "NONE" ? "checked" : ""} /></td>
+          </tr>
+        `;
+      }).join("");
+
+      tabla.innerHTML = `
+        <thead>
+          <tr>
+            <th>Módulo</th>
+            <th>Lectura / Escritura</th>
+            <th>Solo Lectura</th>
+            <th>Sin Acceso</th>
+          </tr>
+        </thead>
+        <tbody>${bodyRows}</tbody>
+      `;
+    }
+
+    function leerMatrizPermisos(prefijoName) {
+      const perms = {};
+      MODULOS_SISTEMA.forEach(m => {
+        const checked = document.querySelector(`input[name="${prefijoName}_${m.id}"]:checked`);
+        perms[m.id] = checked ? checked.value : "NONE";
+      });
+      return perms;
+    }
+
+    function obtenerPermisosDeRolNombre(nombreRol) {
+      const encontrado = rolesLista.find(r => r.nombre.toUpperCase() === String(nombreRol || "").toUpperCase());
+      if (encontrado && encontrado.permisos) return { ...encontrado.permisos };
+      return permisosPorDefecto(nombreRol);
+    }
+
+    function refrescarSelectsRol() {
+      const opciones = rolesLista.map(r => `<option value="${escapeHtml(r.nombre)}">${escapeHtml(r.nombre)}</option>`).join("");
+      const selNuevo = document.getElementById("usr-rol");
+      const selEdit  = document.getElementById("edit-usr-rol");
+      if (selNuevo) selNuevo.innerHTML = opciones || `<option value="OPERADOR">OPERADOR</option><option value="ADMINISTRADOR">ADMINISTRADOR</option>`;
+      if (selEdit)  selEdit.innerHTML  = opciones || `<option value="OPERADOR">OPERADOR</option><option value="ADMINISTRADOR">ADMINISTRADOR</option>`;
+    }
+
+    function aplicarPlantillaRolEnNuevoUsuario() {
+      const rol = document.getElementById("usr-rol").value;
+      renderizarMatrizPermisos("matrix-nuevo-usuario", "new_usr_perm", obtenerPermisosDeRolNombre(rol));
+    }
+
+    function aplicarPlantillaRolEnEditarUsuario() {
+      const rol = document.getElementById("edit-usr-rol").value;
+      renderizarMatrizPermisos("matrix-editar-usuario", "edit_usr_perm", obtenerPermisosDeRolNombre(rol));
+    }
+
+    document.getElementById("form-nuevo-rol").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      if (!sesionActual || sesionActual.rol !== "ADMINISTRADOR") return;
+
+      const nombreRol = document.getElementById("rol-nombre").value.trim().toUpperCase();
+      if (!nombreRol) return;
+
+      const perms = leerMatrizPermisos("new_rol_perm");
+      const idx = rolesLista.findIndex(r => r.nombre.toUpperCase() === nombreRol);
+      if (idx >= 0) {
+        rolesLista[idx].permisos = perms;
+      } else {
+        rolesLista.push({ id: "ROLE_" + Date.now(), nombre: nombreRol, permisos: perms });
+      }
+
+      await guardarRolesEnFirebase();
+      this.reset();
+      renderizarMatrizPermisos("matrix-nuevo-rol", "new_rol_perm", permisosPorDefecto("OPERADOR"));
+      refrescarSelectsRol();
+      renderizarTablaRoles();
+      alert(`Rol "${nombreRol}" guardado.`);
+    });
+
+    function abrirModalEditarRol(rolId) {
+      const rol = rolesLista.find(r => r.id === rolId);
+      if (!rol) return;
+      dialogoActivo = true;
+      document.getElementById("edit-rol-id").value = rol.id;
+      document.getElementById("edit-rol-nombre").value = rol.nombre;
+      renderizarMatrizPermisos("matrix-editar-rol", "edit_rol_perm", rol.permisos || permisosPorDefecto(rol.nombre));
+      document.getElementById("modal-editar-rol").classList.add("open");
+    }
+
+    function cerrarModalEditarRol() {
+      document.getElementById("modal-editar-rol").classList.remove("open");
+      dialogoActivo = false;
+    }
+
+    document.getElementById("form-editar-rol").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      const id = document.getElementById("edit-rol-id").value;
+      const nombre = document.getElementById("edit-rol-nombre").value.trim().toUpperCase();
+      const perms = leerMatrizPermisos("edit_rol_perm");
+
+      const idx = rolesLista.findIndex(r => r.id === id);
+      if (idx >= 0) {
+        rolesLista[idx].nombre = nombre;
+        rolesLista[idx].permisos = perms;
+        await guardarRolesEnFirebase();
+      }
+      cerrarModalEditarRol();
+      refrescarSelectsRol();
+      renderizarTablaRoles();
+    });
+
+    async function eliminarRol(rolId, nombreRol) {
+      if (["ROLE_ADMINISTRADOR", "ROLE_OPERADOR", "ROLE_SOLO_LECTURA"].includes(rolId)) {
+        alert("Los roles base del sistema no se pueden eliminar.");
+        return;
+      }
+      if (!confirm(`¿Deseas eliminar el rol "${nombreRol}"?`)) return;
+      rolesLista = rolesLista.filter(r => r.id !== rolId);
+      await guardarRolesEnFirebase();
+      refrescarSelectsRol();
+      renderizarTablaRoles();
+    }
+
+    function renderizarTablaRoles() {
+      const tbody = document.getElementById("tbody-roles");
+      if (!tbody) return;
+      if (rolesLista.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3" class="empty-state">No hay roles configurados.</td></tr>`;
+        return;
+      }
+
+      const etiquetaPerm = (v) => v === "RW" ? "L/E" : (v === "RO" ? "Solo Lectura" : "Sin Acceso");
+
+      tbody.innerHTML = rolesLista.map(r => {
+        const p = r.permisos || {};
+        const resumen = MODULOS_SISTEMA.map(m => `${m.nombre.split(".")[1]?.trim() || m.id}: <strong>${etiquetaPerm(p[m.id])}</strong>`).join(" · ");
+        return `
+          <tr>
+            <td><strong>${escapeHtml(r.nombre)}</strong></td>
+            <td style="font-size:0.8rem;">${resumen}</td>
+            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-edit" onclick="abrirModalEditarRol('${escapeHtml(r.id)}')">✏️ Editar</button>
+              <button class="btn btn-danger" onclick="eliminarRol('${escapeHtml(r.id)}', '${escapeHtml(r.nombre)}')">Eliminar</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("form-nuevo-usuario").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      if (!sesionActual || sesionActual.rol !== "ADMINISTRADOR") return;
+
+      const nombreUsr = document.getElementById("usr-nombre").value.trim().toUpperCase();
+      const claveUsr  = document.getElementById("usr-clave").value;
+      const sedeUsr   = document.getElementById("usr-sede").value.trim().toUpperCase();
+      const rolUsr    = document.getElementById("usr-rol").value;
+      const permsUsr  = leerMatrizPermisos("new_usr_perm");
+
+      if (!nombreUsr || !claveUsr || !sedeUsr) return;
+
+      const userId = sanitizarClaveFirebase(nombreUsr);
+      const userRef = ref(db, `usuarios/${userId}`);
+      if ((await get(userRef)).exists()) {
+        alert("Ese usuario ya existe en la base de datos.");
+        return;
+      }
+
+      if (sedeUsr !== TODAS_LAS_SEDES) {
+        asegurarSedeEnMemoria(sedeUsr);
+        await guardarSedeEnFirebase(sedeUsr);
+      }
+
+      const hashClave = await sha256Hex(claveUsr);
+      const credencialesCifradas = await cifrarObjeto({
+        usuario: nombreUsr,
+        rol: rolUsr,
+        sedeAsignada: sedeUsr,
+        permisos: permsUsr,
+        hashClave
+      });
+
+      await set(userRef, {
+        userId,
+        usuario: nombreUsr,
+        rol: rolUsr,
+        sedeAsignada: sedeUsr,
+        credencialesCifradas,
+        actualizadoEn: Date.now()
+      });
+
+      this.reset();
+      aplicarPlantillaRolEnNuevoUsuario();
+      await cargarRolesUsuariosYCatalogos();
+      poblarSelectorSedes();
+      renderizarTablaUsuarios();
+      alert(`Usuario "${nombreUsr}" creado con sede "${sedeUsr}".`);
+    });
+
+    function abrirModalEditarUsuario(userId) {
+      const usr = usuariosLista.find(u => u.userId === userId);
+      if (!usr) return;
+
+      dialogoActivo = true;
+      document.getElementById("edit-usr-id").value = usr.userId;
+      document.getElementById("edit-usr-nombre").value = usr.usuario;
+      document.getElementById("edit-usr-sede").value = usr.sedeAsignada || SEDE_DEFECTO;
+      document.getElementById("edit-usr-rol").value = usr.rol || "OPERADOR";
+      document.getElementById("edit-usr-clave").value = "";
+
+      renderizarMatrizPermisos("matrix-editar-usuario", "edit_usr_perm", usr.permisos || permisosPorDefecto(usr.rol));
+      document.getElementById("modal-editar-usuario").classList.add("open");
+    }
+
+    function cerrarModalEditarUsuario() {
+      document.getElementById("modal-editar-usuario").classList.remove("open");
+      dialogoActivo = false;
+    }
+
+    document.getElementById("form-editar-usuario").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      if (!sesionActual || sesionActual.rol !== "ADMINISTRADOR") return;
+
+      const oldUserId = document.getElementById("edit-usr-id").value;
+      const nuevoNombre = document.getElementById("edit-usr-nombre").value.trim().toUpperCase();
+      const nuevaSede = document.getElementById("edit-usr-sede").value.trim().toUpperCase();
+      const nuevoRol = document.getElementById("edit-usr-rol").value.trim().toUpperCase();
+      const nuevaClave = document.getElementById("edit-usr-clave").value;
+      const nuevosPerms = leerMatrizPermisos("edit_usr_perm");
+
+      if (!nuevoNombre || !nuevaSede) return;
+
+      if (nuevaSede !== TODAS_LAS_SEDES) {
+        asegurarSedeEnMemoria(nuevaSede);
+        await guardarSedeEnFirebase(nuevaSede);
+      }
+
+      const oldSnap = await get(ref(db, `usuarios/${oldUserId}`));
+      if (!oldSnap.exists()) return;
+      const oldRecord = oldSnap.val();
+      const oldCreds = await descifrarObjeto(oldRecord.credencialesCifradas) || {};
+
+      const hashClaveFinal = nuevaClave ? await sha256Hex(nuevaClave) : oldCreds.hashClave;
+      const newUserId = sanitizarClaveFirebase(nuevoNombre);
+
+      const credsCifradas = await cifrarObjeto({
+        usuario: nuevoNombre,
+        rol: nuevoRol,
+        sedeAsignada: nuevaSede,
+        permisos: nuevosPerms,
+        hashClave: hashClaveFinal
+      });
+
+      const payloadActualizado = {
+        userId: newUserId,
+        usuario: nuevoNombre,
+        rol: nuevoRol,
+        sedeAsignada: nuevaSede,
+        credencialesCifradas: credsCifradas,
+        actualizadoEn: Date.now()
+      };
+
+      if (newUserId !== oldUserId) {
+        await set(ref(db, `usuarios/${newUserId}`), payloadActualizado);
+        await remove(ref(db, `usuarios/${oldUserId}`));
+      } else {
+        await update(ref(db, `usuarios/${oldUserId}`), payloadActualizado);
+      }
+
+      if (sesionActual.userId === oldUserId) {
+        sesionActual.userId = newUserId;
+        sesionActual.usuario = nuevoNombre;
+        sesionActual.rol = nuevoRol;
+        sesionActual.sedeAsignada = nuevaSede;
+        sesionActual.permisos = nuevosPerms;
+        if (nuevaSede !== TODAS_LAS_SEDES) {
+          sedeActiva = nuevaSede;
+        }
+      }
+
+      cerrarModalEditarUsuario();
+      await cargarRolesUsuariosYCatalogos();
+      poblarSelectorSedes();
+      aplicarPermisosEnInterfaz();
+      renderizarTablaUsuarios();
+      actualizarUI();
+      alert("Usuario actualizado correctamente.");
+    });
+
+    async function eliminarUsuario(userId, nombreUsr) {
+      if (!sesionActual || sesionActual.rol !== "ADMINISTRADOR") return;
+      if (nombreUsr.toUpperCase() === ADMIN_USER_DEFAULT) {
+        alert("No se puede eliminar al usuario administrador principal.");
+        return;
+      }
+      if (!confirm(`¿Deseas eliminar al usuario "${nombreUsr}"?`)) return;
+
+      await remove(ref(db, `usuarios/${userId}`));
+      await cargarRolesUsuariosYCatalogos();
+      renderizarTablaUsuarios();
+    }
+
+    function renderizarTablaUsuarios() {
+      const tbody = document.getElementById("tbody-usuarios");
+      if (!tbody) return;
+      if (usuariosLista.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No hay usuarios cargados.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = usuariosLista.map(u => {
+        const p = u.permisos || {};
+        const permResumen = MODULOS_SISTEMA.map(m => `${m.id}: ${p[m.id] || "NONE"}`).join(", ");
+        return `
+          <tr>
+            <td><strong>${escapeHtml(u.usuario)}</strong></td>
+            <td><span class="badge ${u.sedeAsignada === TODAS_LAS_SEDES ? "badge-rel" : "badge-otro"}">${escapeHtml(u.sedeAsignada || SEDE_DEFECTO)}</span></td>
+            <td><span class="badge ${u.rol === "ADMINISTRADOR" ? "badge-conta" : "badge-otro"}">${escapeHtml(u.rol)}</span></td>
+            <td style="font-size:0.78rem;">${escapeHtml(permResumen)}</td>
+            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-edit" onclick="abrirModalEditarUsuario('${escapeHtml(u.userId)}')">✏️ Editar</button>
+              ${u.usuario === ADMIN_USER_DEFAULT
+                ? '<span style="color:var(--muted);font-size:0.8rem;">Admin Principal</span>'
+                : `<button class="btn btn-danger" onclick="eliminarUsuario('${escapeHtml(u.userId)}', '${escapeHtml(u.usuario)}')">Eliminar</button>`}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN TRAS LOGIN
+    // =========================================================================
+    let eventosConfigurados = false;
+
+    function inicializarAppPrincipal() {
+      const hoy = new Date().toISOString().split("T")[0];
+      inputFechaRel.value = hoy;
+      inputFechaRec.value = hoy;
+      inputOperador.value = sesionActual.usuario;
+
+      poblarSelectorSedes();
+
+      if (!eventosConfigurados) {
+        configurarNavegacionEnter();
+        configurarAutocompletadoProveedor();
+        eventosConfigurados = true;
+      }
+
+      renderizarMatrizPermisos("matrix-nuevo-usuario", "new_usr_perm", obtenerPermisosDeRolNombre(document.getElementById("usr-rol").value));
+      renderizarMatrizPermisos("matrix-nuevo-rol", "new_rol_perm", permisosPorDefecto("OPERADOR"));
+      refrescarSelectsRol();
+
+      actualizarIndicadorDeptoProveedor();
+      aplicarPermisosEnInterfaz();
+      renderizarTablaUsuarios();
+      renderizarTablaRoles();
+      actualizarUI();
+    }
+
+    function formatearCorrelativo(num) {
+      return String(num).padStart(3, "0");
+    }
+
+    function formatearFecha(iso) {
+      if (!iso) return "-";
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function actualizarUI() {
+      const estadoSede = getEstadoSedeActiva();
+      const numStr = formatearCorrelativo(estadoSede.correlativo || 1);
+
+      document.getElementById("badge-next-rel").textContent = numStr;
+      document.getElementById("btn-rel-num").textContent = numStr;
+      document.getElementById("count-relaciones").textContent = estadoSede.relaciones.length;
+      document.getElementById("count-proveedores").textContent = proveedores.length;
+      document.getElementById("titulo-sede-borrador").textContent = sedeActiva;
+      document.getElementById("titulo-sede-historial").textContent = sedeActiva;
+
+      actualizarIndicadorDeptoProveedor();
+      aplicarPermisosEnInterfaz();
+      renderizarMenuInicio();
+      actualizarDatalistProveedores();
+      renderizarSolicitudesProveedores();
+      renderizarBorrador();
+      renderizarHistorialRelaciones();
+      buscarDocumentosGlobales();
+      renderizarTablaProveedores();
+    }
+
+    // =========================================================================
+    // REINICIAR CORRELATIVO (SOLO ADMIN CON TODAS LAS SEDES) Y REINICIAR SEDE
+    // =========================================================================
+    async function reiniciarCorrelativo() {
+      if (!puedeReiniciarCorrelativo()) {
+        alert("Solo el administrador con acceso a TODAS LAS SEDES puede reiniciar el número de relación.");
+        return;
+      }
+      if (!confirm(`¿Deseas reiniciar el número de relación a 001 para la sede "${sedeActiva}"?`)) return;
+      const estadoSede = getEstadoSedeActiva();
+      estadoSede.correlativo = 1;
+      await guardarSedeEnFirebase(sedeActiva);
+      actualizarUI();
+    }
+
+    async function reiniciarRegistrosSedeConExportacion() {
+      if (getPermisoModulo("historial") !== "RW") return;
+      const estadoSede = getEstadoSedeActiva();
+
+      const totalDocsSede = estadoSede.relaciones.reduce((acc, r) => acc + r.documentos.length, 0);
+      if (totalDocsSede === 0 && estadoSede.borrador.length === 0 && estadoSede.relaciones.length === 0) {
+        alert(`No hay registros en la sede "${sedeActiva}" para reiniciar.`);
+        return;
+      }
+
+      const confirmar = confirm(
+        `Para reiniciar los registros de la sede "${sedeActiva}", primero se generará y guardará obligatoriamente el archivo Excel de Relación General con todos los documentos y descripciones de esta sede.\n\n¿Deseas continuar?`
+      );
+      if (!confirmar) return;
+
+      const guardadoOk = await exportarRelacionGeneralExcel(true);
+      if (!guardadoOk) {
+        alert("Debes guardar el archivo de Relación General para poder reiniciar los registros de la sede.");
+        return;
+      }
+
+      estadoSede.relaciones = [];
+      estadoSede.borrador = [];
+      estadoSede.correlativo = 1;
+
+      await guardarSedeEnFirebase(sedeActiva);
+      actualizarUI();
+      alert(`Relación General guardada. Todos los registros de la sede "${sedeActiva}" han sido reiniciados.`);
+    }
+
+    // =========================================================================
+    // PROVEEDORES COMPARTIDOS, DEPARTAMENTO DEL PROVEEDOR Y SOLICITUDES
+    // =========================================================================
+    function existeProveedor(nombre) {
+      const limpio = nombre.trim().toUpperCase();
+      return proveedores.some(p => p.nombre.toUpperCase() === limpio);
+    }
+
+    function obtenerProveedor(nombre) {
+      const limpio = nombre.trim().toUpperCase();
+      return proveedores.find(p => p.nombre.toUpperCase() === limpio) || null;
+    }
+
+    function obtenerDeptoDeProveedor(nombreProv) {
+      const prov = obtenerProveedor(nombreProv);
+      return prov && prov.departamento ? prov.departamento : "General";
+    }
+
+    function obtenerTipoDocumentoPorDepto(depto) {
+      if (depto === "Contabilidad") return "Factura";
+      if (depto === "Administración") return "Nota de Entrega";
+      return "Documento";
+    }
+
+    function actualizarIndicadorDeptoProveedor() {
+      if (!badgeDeptoProv || !inputProveedor) return;
+      const texto = inputProveedor.value.trim();
+      const lbl = document.getElementById("lbl-doc-numero");
+      const inp = document.getElementById("doc-numero");
+
+      if (!texto) {
+        badgeDeptoProv.textContent = "Sin seleccionar";
+        badgeDeptoProv.className = "depto-detectado-pill";
+        lbl.textContent = "N° de Documento *";
+        inp.placeholder = "Ej. 0004582";
+        return;
+      }
+
+      const prov = obtenerProveedor(texto);
+      const depto = prov ? (prov.departamento || "General") : "General";
+      const tipoDoc = obtenerTipoDocumentoPorDepto(depto);
+
+      if (depto === "Contabilidad") {
+        badgeDeptoProv.innerHTML = `<span class="badge badge-conta">Contabilidad</span>`;
+        lbl.textContent = "N° de Factura *";
+        inp.placeholder = "Ej. 0004582";
+      } else if (depto === "Administración") {
+        badgeDeptoProv.innerHTML = `<span class="badge badge-admin">Administración</span>`;
+        lbl.textContent = "N° de Nota de Entrega *";
+        inp.placeholder = "Ej. NE-00129";
+      } else {
+        badgeDeptoProv.innerHTML = `<span class="badge badge-otro">${escapeHtml(depto)}</span>`;
+        lbl.textContent = `N° de ${tipoDoc} *`;
+        inp.placeholder = "Ej. DOC-001";
+      }
+    }
+
+    async function enviarSolicitudCreacionProveedor(nombreUpper, rif = "", depto = "General") {
+      const yaPendiente = solicitudesProveedores.some(
+        s => s.nombre.toUpperCase() === nombreUpper && s.estado === "PENDIENTE"
+      );
+      if (!yaPendiente) {
+        solicitudesProveedores.unshift({
+          id: "SOL_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          solicitadoPor: sesionActual.usuario,
+          sede: sedeActiva,
+          nombre: nombreUpper,
+          rif: rif.toUpperCase(),
+          departamento: depto,
+          estado: "PENDIENTE",
+          fecha: new Date().toISOString()
+        });
+        await guardarSolicitudesProveedores();
+      }
+      actualizarUI();
+    }
+
+    function renderizarSolicitudesProveedores() {
+      const tbody = document.getElementById("tbody-solicitudes-prov");
+      if (!tbody) return;
+      const pendientes = solicitudesProveedores.filter(s => s.estado === "PENDIENTE");
+      document.getElementById("count-solicitudes-prov").textContent = pendientes.length;
+
+      if (pendientes.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No hay solicitudes pendientes de creación de proveedores.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = pendientes.map(s => `
+        <tr>
+          <td><strong>${escapeHtml(s.solicitadoPor)}</strong><br><span style="font-size:0.75rem;color:var(--muted);">${escapeHtml(s.sede || "")}</span></td>
+          <td><strong>${escapeHtml(s.nombre)}</strong></td>
+          <td>${s.rif ? escapeHtml(s.rif) : '<span style="color:#94a3b8;">Sin RIF</span>'}</td>
+          <td><span class="badge badge-otro">${escapeHtml(s.departamento || "General")}</span></td>
+          <td style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-success btn-sm" onclick="aprobarSolicitudProveedor('${escapeHtml(s.id)}')">✔ Aprobar</button>
+            <button class="btn btn-danger btn-sm" onclick="rechazarSolicitudProveedor('${escapeHtml(s.id)}')">✕ Rechazar</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function aprobarSolicitudProveedor(solId) {
+      if (sesionActual.rol !== "ADMINISTRADOR") return;
+      const sol = solicitudesProveedores.find(s => s.id === solId);
+      if (!sol) return;
+
+      const idx = proveedores.findIndex(p => p.nombre.toUpperCase() === sol.nombre.toUpperCase());
+      if (idx >= 0) {
+        proveedores[idx].departamento = sol.departamento || "General";
+        if (sol.rif) proveedores[idx].rif = sol.rif;
+      } else {
+        proveedores.push({
+          id: Date.now() + Math.random(),
+          nombre: sol.nombre.toUpperCase(),
+          rif: sol.rif || "",
+          departamento: sol.departamento || "General"
+        });
+      }
+      sol.estado = "APROBADA";
+      await guardarProveedoresCompartidos();
+      await guardarSolicitudesProveedores();
+      actualizarUI();
+    }
+
+    async function rechazarSolicitudProveedor(solId) {
+      if (sesionActual.rol !== "ADMINISTRADOR") return;
+      const sol = solicitudesProveedores.find(s => s.id === solId);
+      if (!sol) return;
+      sol.estado = "RECHAZADA";
+      await guardarSolicitudesProveedores();
+      actualizarUI();
+    }
+
+    function solicitarRegistroProveedor(nombreIngresado) {
+      return new Promise((resolve) => {
+        const nombreUpper = nombreIngresado.trim().toUpperCase();
+        if (!nombreUpper) {
+          resolve(false);
+          return;
+        }
+        if (existeProveedor(nombreUpper)) {
+          inputProveedor.value = nombreUpper;
+          actualizarIndicadorDeptoProveedor();
+          resolve(true);
+          return;
+        }
+
+        const esAdmin = sesionActual && sesionActual.rol === "ADMINISTRADOR";
+        dialogoActivo = true;
+        ocultarSugerencias();
+
+        const modal = document.getElementById("modal-nuevo-proveedor");
+        const titulo = document.getElementById("titulo-modal-nuevo-prov");
+        const texto = document.getElementById("texto-modal-nuevo-prov");
+        const btnSi = document.getElementById("btn-prov-si");
+        const btnNo = document.getElementById("btn-prov-no");
+
+        if (esAdmin) {
+          titulo.textContent = "Proveedor no encontrado";
+          texto.innerHTML = `Este proveedor no está registrado en la base global, ¿desea registrarlo?
+            <div class="dialog-highlight" style="margin-top:10px;margin-bottom:0;">Se guardará como: <strong style="color:var(--primary);">${escapeHtml(nombreUpper)}</strong> (Depto: General)</div>`;
+          btnSi.textContent = "Sí, registrar";
+        } else {
+          titulo.textContent = "Solicitar creación de proveedor";
+          texto.innerHTML = `Este proveedor no existe en la base compartida. ¿Deseas enviar una notificación de solicitud al Administrador para crearlo?
+            <div class="dialog-highlight" style="margin-top:10px;margin-bottom:0;">Proveedor solicitado: <strong style="color:var(--primary);">${escapeHtml(nombreUpper)}</strong></div>`;
+          btnSi.textContent = "Enviar solicitud";
+        }
+
+        modal.classList.add("open");
+
+        function limpiarEventos(resultado) {
+          modal.classList.remove("open");
+          btnSi.onclick = null;
+          btnNo.onclick = null;
+          dialogoActivo = false;
+          resolve(resultado);
+        }
+
+        btnSi.onclick = async () => {
+          if (esAdmin) {
+            proveedores.push({
+              id: Date.now() + Math.random(),
+              nombre: nombreUpper,
+              rif: "",
+              departamento: "General"
+            });
+            await guardarProveedoresCompartidos();
+            inputProveedor.value = nombreUpper;
+            actualizarUI();
+            limpiarEventos(true);
+          } else {
+            await enviarSolicitudCreacionProveedor(nombreUpper, "", "General");
+            alert("Se ha enviado la notificación de solicitud de creación de proveedor al Administrador.");
+            inputProveedor.value = "";
+            actualizarIndicadorDeptoProveedor();
+            limpiarEventos(false);
+          }
+        };
+
+        btnNo.onclick = () => {
+          inputProveedor.value = "";
+          actualizarIndicadorDeptoProveedor();
+          limpiarEventos(false);
+        };
+
+        setTimeout(() => btnSi.focus(), 30);
+      });
+    }
+
+    // =========================================================================
+    // IMPORTAR PROVEEDORES EXCEL (SOLO ADMIN)
+    // =========================================================================
+    function abrirModalImportarExcel() {
+      if (!sesionActual || sesionActual.rol !== "ADMINISTRADOR") return;
+      proveedoresPendientesExcel = [];
+      document.getElementById("input-archivo-excel").value = "";
+      const resBox = document.getElementById("resumen-importacion-excel");
+      resBox.style.display = "none";
+      resBox.innerHTML = "";
+      document.getElementById("btn-confirmar-importar-excel").disabled = true;
+      dialogoActivo = true;
+      document.getElementById("modal-importar-excel").classList.add("open");
+    }
+
+    function cerrarModalImportarExcel() {
+      document.getElementById("modal-importar-excel").classList.remove("open");
+      proveedoresPendientesExcel = [];
+      dialogoActivo = false;
+    }
+
+    function normalizarNombreHoja(nombreHoja) {
+      return String(nombreHoja || "")
+        .trim()
+        .toUpperCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function extraerProveedoresDeHoja(worksheet, departamentoAsignado) {
+      const filas = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+      const extraidos = [];
+      const encabezadosIgnorados = ["PROVEEDOR", "PROVEEDORES", "NOMBRE", "RAZON SOCIAL", "RAZÓN SOCIAL", "EMPRESA"];
+
+      for (const fila of filas) {
+        if (!Array.isArray(fila) || fila.length === 0) continue;
+
+        let nombreRaw = "";
+        let rifRaw = "";
+        let colNombreIdx = -1;
+
+        for (let i = 0; i < fila.length; i++) {
+          const val = String(fila[i] ?? "").trim();
+          if (val) {
+            nombreRaw = val;
+            colNombreIdx = i;
+            break;
+          }
+        }
+
+        if (!nombreRaw) continue;
+        const nombreUpper = nombreRaw.toUpperCase();
+        if (encabezadosIgnorados.includes(nombreUpper)) continue;
+
+        if (colNombreIdx >= 0 && colNombreIdx + 1 < fila.length) {
+          const posibleRif = String(fila[colNombreIdx + 1] ?? "").trim().toUpperCase();
+          if (posibleRif && !encabezadosIgnorados.includes(posibleRif)) {
+            rifRaw = posibleRif;
+          }
+        }
+
+        extraidos.push({
+          nombre: nombreUpper,
+          rif: rifRaw,
+          departamento: departamentoAsignado
+        });
+      }
+
+      return extraidos;
+    }
+
+    function procesarArchivoExcelProveedores(inputFile) {
+      const archivo = inputFile.files && inputFile.files[0];
+      const resBox = document.getElementById("resumen-importacion-excel");
+      const btnConfirmar = document.getElementById("btn-confirmar-importar-excel");
+
+      proveedoresPendientesExcel = [];
+      btnConfirmar.disabled = true;
+
+      if (!archivo) {
+        resBox.style.display = "none";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+
+          let hojaContaNombre = null;
+          let hojaAdminNombre = null;
+
+          workbook.SheetNames.forEach(sheetName => {
+            const norm = normalizarNombreHoja(sheetName);
+            if (norm === "CONTABILIDAD") hojaContaNombre = sheetName;
+            else if (norm === "ADMINISTRACION") hojaAdminNombre = sheetName;
+          });
+
+          const listaConta = hojaContaNombre ? extraerProveedoresDeHoja(workbook.Sheets[hojaContaNombre], "Contabilidad") : [];
+          const listaAdmin = hojaAdminNombre ? extraerProveedoresDeHoja(workbook.Sheets[hojaAdminNombre], "Administración") : [];
+          proveedoresPendientesExcel = [...listaConta, ...listaAdmin];
+
+          resBox.style.display = "block";
+          if (!hojaContaNombre && !hojaAdminNombre) {
+            resBox.style.background = "#fef2f2";
+            resBox.style.borderColor = "#fca5a5";
+            resBox.style.color = "#991b1b";
+            resBox.innerHTML = `No se encontraron las hojas <strong>CONTABILIDAD</strong> ni <strong>ADMINISTRACION</strong>.<br>Hojas detectadas: <strong>${escapeHtml(workbook.SheetNames.join(", ") || "Ninguna")}</strong>.`;
+            return;
+          }
+
+          resBox.style.background = "#f0fdf4";
+          resBox.style.borderColor = "#86efac";
+          resBox.style.color = "#14532d";
+          resBox.innerHTML = `
+            <strong>Archivo leído correctamente:</strong><br>
+            • Hoja <strong>CONTABILIDAD</strong>: <strong>${listaConta.length}</strong> proveedor(es)<br>
+            • Hoja <strong>ADMINISTRACION</strong>: <strong>${listaAdmin.length}</strong> proveedor(es)<br>
+            <strong>Total listos para importar:</strong> ${proveedoresPendientesExcel.length}
+          `;
+
+          if (proveedoresPendientesExcel.length > 0) btnConfirmar.disabled = false;
+        } catch (err) {
+          resBox.style.display = "block";
+          resBox.style.background = "#fef2f2";
+          resBox.style.borderColor = "#fca5a5";
+          resBox.style.color = "#991b1b";
+          resBox.innerHTML = `Error al leer el archivo Excel: ${escapeHtml(err.message)}`;
+        }
+      };
+
+      reader.readAsArrayBuffer(archivo);
+    }
+
+    async function confirmarImportacionProveedores() {
+      if (proveedoresPendientesExcel.length === 0 || sesionActual.rol !== "ADMINISTRADOR") return;
+
+      let agregados = 0;
+      let actualizados = 0;
+
+      proveedoresPendientesExcel.forEach(item => {
+        const idx = proveedores.findIndex(p => p.nombre.toUpperCase() === item.nombre);
+        if (idx >= 0) {
+          if (item.rif && !proveedores[idx].rif) proveedores[idx].rif = item.rif;
+          if (item.departamento && item.departamento !== "General") proveedores[idx].departamento = item.departamento;
+          actualizados++;
+        } else {
+          proveedores.push({
+            id: Date.now() + Math.random(),
+            nombre: item.nombre,
+            rif: item.rif || "",
+            departamento: item.departamento || "General"
+          });
+          agregados++;
+        }
+      });
+
+      await guardarProveedoresCompartidos();
+      cerrarModalImportarExcel();
+      actualizarUI();
+      alert(`Importación completada: ${agregados} nuevo(s) proveedor(es) agregado(s) y ${actualizados} actualizado(s).`);
+    }
+
+    // =========================================================================
+    // DUPLICADOS Y NAVEGACIÓN POR ENTER
+    // =========================================================================
+    function buscarDocumentoDuplicado(proveedorNombre, numeroDoc) {
+      const provUpper = proveedorNombre.trim().toUpperCase();
+      const numNorm = numeroDoc.trim().toUpperCase();
+      const estadoSede = getEstadoSedeActiva();
+
+      const enBorrador = estadoSede.borrador.find(
+        d => d.proveedor.trim().toUpperCase() === provUpper &&
+             d.numeroDocumento.trim().toUpperCase() === numNorm
+      );
+      if (enBorrador) return { origen: "borrador", doc: enBorrador };
+
+      for (const rel of estadoSede.relaciones) {
+        const encontrado = rel.documentos.find(
+          d => d.proveedor.trim().toUpperCase() === provUpper &&
+               d.numeroDocumento.trim().toUpperCase() === numNorm
+        );
+        if (encontrado) return { origen: "relacion", relacion: rel, doc: encontrado };
+      }
+
+      return null;
+    }
+
+    function mostrarAlertaDuplicado(duplicado) {
+      dialogoActivo = true;
+      const modal = document.getElementById("modal-duplicado");
+      const spanProv = document.getElementById("dup-proveedor");
+      const spanNum = document.getElementById("dup-numero");
+      const divDetalle = document.getElementById("dup-detalle");
+      const btnCambiar = document.getElementById("btn-dup-cambiar");
+      const btnRedirigir = document.getElementById("btn-dup-redirigir");
+
+      spanProv.textContent = duplicado.doc.proveedor.toUpperCase();
+      spanNum.textContent = duplicado.doc.numeroDocumento;
+
+      if (duplicado.origen === "relacion") {
+        divDetalle.innerHTML = `
+          <strong>Ubicación:</strong> Relación N° ${duplicado.relacion.numeroRelacion}<br>
+          <strong>Departamento:</strong> ${escapeHtml(duplicado.relacion.departamento)}<br>
+          <strong>Fecha Recepción:</strong> ${formatearFecha(duplicado.doc.fechaRecepcion)}
+        `;
+      } else {
+        divDetalle.innerHTML = `
+          <strong>Ubicación:</strong> Borrador general actual<br>
+          <strong>Fecha Recepción:</strong> ${formatearFecha(duplicado.doc.fechaRecepcion)}
+        `;
+      }
+
+      modal.classList.add("open");
+
+      function cerrarDialogo() {
+        modal.classList.remove("open");
+        btnCambiar.onclick = null;
+        btnRedirigir.onclick = null;
+        dialogoActivo = false;
+      }
+
+      btnCambiar.onclick = () => {
+        cerrarDialogo();
+        inputNumeroDoc.focus();
+        inputNumeroDoc.select();
+      };
+
+      btnRedirigir.onclick = () => {
+        cerrarDialogo();
+        if (duplicado.origen === "relacion") {
+          abrirModalRelacion(duplicado.relacion.id, duplicado.doc.numeroDocumento);
+        } else {
+          const filas = document.querySelectorAll("#tbody-borrador tr");
+          filas.forEach(tr => {
+            if (tr.dataset.docNum === duplicado.doc.numeroDocumento.toUpperCase()) {
+              tr.classList.add("highlight-row");
+              tr.scrollIntoView({ behavior: "smooth", block: "center" });
+              setTimeout(() => tr.classList.remove("highlight-row"), 3500);
+            }
+          });
+        }
+      };
+
+      setTimeout(() => btnRedirigir.focus(), 30);
+    }
+
+    function configurarNavegacionEnter() {
+      const campos = Array.from(formBorrador.querySelectorAll(".step-field"));
+
+      campos.forEach((el, idx) => {
+        el.addEventListener("keydown", async (e) => {
+          if (dialogoActivo) return;
+
+          if (e.key === "Enter") {
+            if (el === inputProveedor && sugBox.classList.contains("show") && indiceSugerenciaActiva >= 0) {
+              e.preventDefault();
+              seleccionarSugerencia(sugerenciasActuales[indiceSugerenciaActiva].nombre);
+              const nextField = campos[idx + 1];
+              if (nextField) nextField.focus();
+              return;
+            }
+
+            if (el.tagName === "BUTTON" && el.type === "submit") {
+              return;
+            }
+
+            e.preventDefault();
+
+            if (el === inputProveedor) {
+              autocompletarMasCercano(false);
+              ocultarSugerencias();
+              actualizarIndicadorDeptoProveedor();
+
+              const valorProv = inputProveedor.value.trim();
+              if (valorProv && !existeProveedor(valorProv)) {
+                const registrado = await solicitarRegistroProveedor(valorProv);
+                if (!registrado) {
+                  inputProveedor.focus();
+                  return;
+                }
+              }
+            }
+
+            const siguiente = campos[idx + 1];
+            if (siguiente) {
+              siguiente.focus();
+            }
+          }
+        });
+      });
+    }
+
+    function encontrarProveedoresCercanos(texto) {
+      const q = texto.trim().toLowerCase();
+      if (!q) return [];
+
+      const startsWith = proveedores.filter(p => p.nombre.toLowerCase().startsWith(q));
+      const includes = proveedores.filter(
+        p => !p.nombre.toLowerCase().startsWith(q) && p.nombre.toLowerCase().includes(q)
+      );
+      return [...startsWith, ...includes];
+    }
+
+    function configurarAutocompletadoProveedor() {
+      inputProveedor.addEventListener("input", () => {
+        const texto = inputProveedor.value;
+        actualizarIndicadorDeptoProveedor();
+
+        sugerenciasActuales = encontrarProveedoresCercanos(texto);
+        indiceSugerenciaActiva = sugerenciasActuales.length > 0 ? 0 : -1;
+
+        if (!texto.trim() || sugerenciasActuales.length === 0) {
+          ocultarSugerencias();
+          return;
+        }
+
+        sugBox.innerHTML = sugerenciasActuales.map((p, i) => `
+          <div class="suggestion-item ${i === 0 ? "active" : ""}" onmousedown="seleccionarSugerenciaDesdeClick(event, '${escapeHtml(p.nombre)}')">
+            <span>${escapeHtml(p.nombre)}</span>
+            <span class="suggestion-rif">${escapeHtml(p.departamento || "General")}${p.rif ? " · " + escapeHtml(p.rif) : ""}</span>
+          </div>
+        `).join("");
+
+        sugBox.classList.add("show");
+      });
+
+      inputProveedor.addEventListener("keydown", (e) => {
+        if (!sugBox.classList.contains("show")) return;
+
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          if (sugerenciasActuales.length > 0) {
+            indiceSugerenciaActiva = (indiceSugerenciaActiva + 1) % sugerenciasActuales.length;
+            resaltarSugerencia();
+          }
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          if (sugerenciasActuales.length > 0) {
+            indiceSugerenciaActiva = (indiceSugerenciaActiva - 1 + sugerenciasActuales.length) % sugerenciasActuales.length;
+            resaltarSugerencia();
+          }
+        } else if (e.key === "Escape") {
+          ocultarSugerencias();
+        }
+      });
+
+      inputProveedor.addEventListener("blur", () => {
+        setTimeout(() => {
+          if (dialogoActivo) return;
+          autocompletarMasCercano(true);
+          ocultarSugerencias();
+          actualizarIndicadorDeptoProveedor();
+        }, 120);
+      });
+    }
+
+    function resaltarSugerencia() {
+      const items = sugBox.querySelectorAll(".suggestion-item");
+      items.forEach((item, idx) => {
+        item.classList.toggle("active", idx === indiceSugerenciaActiva);
+      });
+    }
+
+    function seleccionarSugerencia(nombre) {
+      inputProveedor.value = nombre.toUpperCase();
+      ocultarSugerencias();
+      actualizarIndicadorDeptoProveedor();
+    }
+
+    function seleccionarSugerenciaDesdeClick(e, nombre) {
+      e.preventDefault();
+      inputProveedor.value = nombre.toUpperCase();
+      ocultarSugerencias();
+      actualizarIndicadorDeptoProveedor();
+      inputNumeroDoc.focus();
+    }
+
+    function autocompletarMasCercano(soloSiNoEsExacto) {
+      const actual = inputProveedor.value.trim();
+      if (!actual) return;
+
+      const candidatos = encontrarProveedoresCercanos(actual);
+      if (candidatos.length > 0) {
+        const mejor = (indiceSugerenciaActiva >= 0 && candidatos[indiceSugerenciaActiva])
+          ? candidatos[indiceSugerenciaActiva]
+          : candidatos[0];
+
+        if (!soloSiNoEsExacto || mejor.nombre.toLowerCase() !== actual.toLowerCase()) {
+          inputProveedor.value = mejor.nombre.toUpperCase();
+        } else {
+          inputProveedor.value = actual.toUpperCase();
+        }
+      }
+    }
+
+    function ocultarSugerencias() {
+      sugBox.classList.remove("show");
+      indiceSugerenciaActiva = -1;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // =========================================================================
+    // PESTAÑAS Y PROVEEDORES
+    // =========================================================================
+    function cambiarTab(tabId, btnElement) {
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById(tabId).classList.add("active");
+      if (btnElement) btnElement.classList.add("active");
+    }
+
+    document.getElementById("form-nuevo-proveedor").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      if (!sesionActual) return;
+
+      const nombre = document.getElementById("prov-nombre").value.trim().toUpperCase();
+      const rif = document.getElementById("prov-rif").value.trim().toUpperCase();
+      const depto = document.getElementById("prov-area").value || "General";
+      if (!nombre) return;
+
+      if (sesionActual.rol !== "ADMINISTRADOR") {
+        await enviarSolicitudCreacionProveedor(nombre, rif, depto);
+        this.reset();
+        alert("Solicitud de creación de proveedor enviada al Administrador.");
+        return;
+      }
+
+      const idx = proveedores.findIndex(p => p.nombre.toUpperCase() === nombre);
+      if (idx >= 0) {
+        proveedores[idx].rif = rif;
+        proveedores[idx].departamento = depto;
+      } else {
+        proveedores.push({ id: Date.now() + Math.random(), nombre, rif, departamento: depto });
+      }
+      await guardarProveedoresCompartidos();
+      this.reset();
+      actualizarUI();
+    });
+
+    function abrirModalEditarProveedor(id) {
+      if (!sesionActual || sesionActual.rol !== "ADMINISTRADOR") return;
+      const prov = proveedores.find(p => String(p.id) === String(id));
+      if (!prov) return;
+
+      dialogoActivo = true;
+      document.getElementById("edit-prov-id").value = prov.id;
+      document.getElementById("edit-prov-nombre").value = prov.nombre;
+      document.getElementById("edit-prov-rif").value = prov.rif || "";
+      document.getElementById("edit-prov-depto").value = prov.departamento || "General";
+      document.getElementById("modal-editar-proveedor").classList.add("open");
+    }
+
+    function cerrarModalEditarProveedor() {
+      document.getElementById("modal-editar-proveedor").classList.remove("open");
+      dialogoActivo = false;
+    }
+
+    document.getElementById("form-editar-proveedor").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      if (!sesionActual || sesionActual.rol !== "ADMINISTRADOR") return;
+
+      const id = document.getElementById("edit-prov-id").value;
+      const nombre = document.getElementById("edit-prov-nombre").value.trim().toUpperCase();
+      const rif = document.getElementById("edit-prov-rif").value.trim().toUpperCase();
+      const depto = document.getElementById("edit-prov-depto").value;
+      if (!nombre) return;
+
+      const idx = proveedores.findIndex(p => String(p.id) === String(id));
+      if (idx >= 0) {
+        proveedores[idx].nombre = nombre;
+        proveedores[idx].rif = rif;
+        proveedores[idx].departamento = depto;
+        await guardarProveedoresCompartidos();
+      }
+
+      cerrarModalEditarProveedor();
+      actualizarUI();
+    });
+
+    async function eliminarProveedor(id) {
+      if (!sesionActual || sesionActual.rol !== "ADMINISTRADOR") return;
+      if (!confirm("¿Deseas eliminar este proveedor de la base global?")) return;
+      proveedores = proveedores.filter(p => String(p.id) !== String(id));
+      await guardarProveedoresCompartidos();
+      actualizarUI();
+    }
+
+    function actualizarDatalistProveedores() {
+      const datalist = document.getElementById("lista-proveedores");
+      datalist.innerHTML = "";
+      proveedores.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.nombre;
+        if (p.rif) opt.label = `${p.nombre} (${p.rif})`;
+        datalist.appendChild(opt);
+      });
+    }
+
+    function limpiarFiltroProveedores() {
+      document.getElementById("buscar-prov-nombre").value = "";
+      document.getElementById("filtro-prov-area").value = "";
+      renderizarTablaProveedores();
+    }
+
+    function renderizarTablaProveedores() {
+      const tbody = document.getElementById("tbody-proveedores");
+      const buscarNombre = (document.getElementById("buscar-prov-nombre")?.value || "").trim().toLowerCase();
+      const filtroArea = document.getElementById("filtro-prov-area").value;
+      const esAdmin = sesionActual && sesionActual.rol === "ADMINISTRADOR";
+
+      const lista = proveedores.filter(p => {
+        const coincideNombre = !buscarNombre || p.nombre.toLowerCase().includes(buscarNombre);
+        const coincideArea = !filtroArea || (p.departamento || "General") === filtroArea;
+        return coincideNombre && coincideArea;
+      });
+
+      if (lista.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="empty-state">No hay proveedores que coincidan con la búsqueda.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = lista.map(p => {
+        const area = p.departamento || "General";
+        const badgeClass = area === "Contabilidad"
+          ? "badge-conta"
+          : (area === "Administración" ? "badge-admin" : "badge-otro");
+
+        return `
+          <tr>
+            <td><strong>${escapeHtml(p.nombre)}</strong></td>
+            <td>${p.rif ? escapeHtml(p.rif) : '<span style="color:#94a3b8;">Sin RIF</span>'}</td>
+            <td><span class="badge ${badgeClass}">${escapeHtml(area)}</span></td>
+            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${esAdmin
+                ? `<button class="btn btn-edit" onclick="abrirModalEditarProveedor('${p.id}')">✏️ Editar</button>
+                   <button class="btn btn-danger" onclick="eliminarProveedor('${p.id}')">Eliminar</button>`
+                : `<span style="color:var(--muted);font-size:0.8rem;">Catálogo global</span>`}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // BORRADOR GUIADO POR PROVEEDOR Y DIVISIÓN EN RELACIONES DISTINTAS
+    // =========================================================================
+    formBorrador.addEventListener("submit", async function(e) {
+      e.preventDefault();
+      if (dialogoActivo || getPermisoModulo("crear") !== "RW") return;
+
+      autocompletarMasCercano(true);
+      ocultarSugerencias();
+      actualizarIndicadorDeptoProveedor();
+
+      const proveedorIngresado = inputProveedor.value.trim();
+      if (!proveedorIngresado) {
+        inputProveedor.focus();
+        return;
+      }
+
+      if (!existeProveedor(proveedorIngresado)) {
+        const aceptoRegistrar = await solicitarRegistroProveedor(proveedorIngresado);
+        if (!aceptoRegistrar) {
+          inputProveedor.focus();
+          return;
+        }
+      }
+
+      const proveedorFinal = inputProveedor.value.trim().toUpperCase();
+      const numeroDoc = inputNumeroDoc.value.trim();
+
+      const duplicado = buscarDocumentoDuplicado(proveedorFinal, numeroDoc);
+      if (duplicado) {
+        mostrarAlertaDuplicado(duplicado);
+        return;
+      }
+
+      const deptoProveedor = obtenerDeptoDeProveedor(proveedorFinal);
+      const tipoDoc = obtenerTipoDocumentoPorDepto(deptoProveedor);
+      const fechaRec = document.getElementById("doc-fecha-rec").value;
+      const numeroControl = document.getElementById("doc-control").value.trim();
+      const obs = document.getElementById("doc-obs").value.trim();
+
+      const estadoSede = getEstadoSedeActiva();
+      estadoSede.borrador.push({
+        id: Date.now() + Math.random(),
+        departamento: deptoProveedor,
+        fechaRecepcion: fechaRec,
+        proveedor: proveedorFinal,
+        tipoDocumento: tipoDoc,
+        numeroDocumento: numeroDoc,
+        numeroControl: numeroControl,
+        observacion: obs
+      });
+
+      await guardarSedeEnFirebase(sedeActiva);
+
+      inputProveedor.value = "";
+      inputNumeroDoc.value = "";
+      document.getElementById("doc-control").value = "";
+      document.getElementById("doc-obs").value = "";
+      actualizarIndicadorDeptoProveedor();
+      inputFechaRec.focus();
+
+      actualizarUI();
+    });
+
+    async function quitarDeBorrador(id) {
+      if (getPermisoModulo("crear") !== "RW") return;
+      const estadoSede = getEstadoSedeActiva();
+      estadoSede.borrador = estadoSede.borrador.filter(item => item.id !== id);
+      await guardarSedeEnFirebase(sedeActiva);
+      actualizarUI();
+    }
+
+    async function vaciarBorrador() {
+      if (getPermisoModulo("crear") !== "RW") return;
+      const estadoSede = getEstadoSedeActiva();
+      if (estadoSede.borrador.length === 0) return;
+      if (!confirm("¿Deseas vaciar todos los documentos del borrador actual en esta sede?")) return;
+      estadoSede.borrador = [];
+      await guardarSedeEnFirebase(sedeActiva);
+      actualizarUI();
+    }
+
+    function renderizarBorrador() {
+      const tbody = document.getElementById("tbody-borrador");
+      const estadoSede = getEstadoSedeActiva();
+      const borradorActual = estadoSede.borrador || [];
+      const crearRW = getPermisoModulo("crear") === "RW";
+
+      document.getElementById("borrador-total").textContent = borradorActual.length;
+
+      if (borradorActual.length === 0) {
+        document.getElementById("resumen-deptos-borrador").textContent = "Sin documentos";
+        tbody.innerHTML = `<tr><td colspan="9" class="empty-state">El borrador está vacío en esta sede. Agrega documentos de proveedores; cada uno tomará el departamento asignado a su proveedor.</td></tr>`;
+        return;
+      }
+
+      const conteoDeptos = {};
+      borradorActual.forEach(d => {
+        const deptoDoc = obtenerDeptoDeProveedor(d.proveedor);
+        conteoDeptos[deptoDoc] = (conteoDeptos[deptoDoc] || 0) + 1;
+      });
+      const deptosOrden = Object.keys(conteoDeptos);
+      document.getElementById("resumen-deptos-borrador").textContent =
+        `${deptosOrden.length} relación(es): ` +
+        deptosOrden.map(dep => `${dep} (${conteoDeptos[dep]} doc)`).join(" · ");
+
+      tbody.innerHTML = borradorActual.map((doc, idx) => {
+        const deptoDoc = obtenerDeptoDeProveedor(doc.proveedor);
+        const badgeClass = deptoDoc === "Contabilidad"
+          ? "badge-conta"
+          : (deptoDoc === "Administración" ? "badge-admin" : "badge-otro");
+
+        return `
+          <tr data-doc-num="${escapeHtml(doc.numeroDocumento.toUpperCase())}">
+            <td>${idx + 1}</td>
+            <td><strong>${escapeHtml(doc.proveedor)}</strong></td>
+            <td><span class="badge ${badgeClass}">${escapeHtml(deptoDoc)}</span></td>
+            <td>${formatearFecha(doc.fechaRecepcion)}</td>
+            <td>${escapeHtml(obtenerTipoDocumentoPorDepto(deptoDoc))}</td>
+            <td><strong>${escapeHtml(doc.numeroDocumento)}</strong></td>
+            <td>${doc.numeroControl ? escapeHtml(doc.numeroControl) : '<span style="color:#94a3b8;">N/A</span>'}</td>
+            <td>${doc.observacion ? escapeHtml(doc.observacion) : "-"}</td>
+            <td>${crearRW ? `<button class="btn btn-danger" onclick="quitarDeBorrador(${doc.id})">Quitar</button>` : `<span style="color:var(--muted);font-size:0.8rem;">RO</span>`}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function cerrarYRepartirRelacion() {
+      if (getPermisoModulo("crear") !== "RW") return;
+      const estadoSede = getEstadoSedeActiva();
+      if (estadoSede.borrador.length === 0) {
+        alert("Agrega al menos un documento al borrador antes de registrar.");
+        return;
+      }
+
+      const fechaRel = inputFechaRel.value;
+      const operadorActual = inputOperador.value.trim() || sesionActual.usuario;
+
+      const gruposPorDepto = {};
+      estadoSede.borrador.forEach(doc => {
+        const deptoDestino = obtenerDeptoDeProveedor(doc.proveedor);
+        const docNormalizado = {
+          ...doc,
+          departamento: deptoDestino,
+          tipoDocumento: obtenerTipoDocumentoPorDepto(deptoDestino)
+        };
+        if (!gruposPorDepto[deptoDestino]) gruposPorDepto[deptoDestino] = [];
+        gruposPorDepto[deptoDestino].push(docNormalizado);
+      });
+
+      const nuevasRelaciones = [];
+      for (const [depto, docsDepto] of Object.entries(gruposPorDepto)) {
+        const numeroRelacionStr = formatearCorrelativo(estadoSede.correlativo);
+        const nuevaRel = {
+          id: Date.now() + Math.random(),
+          numeroRelacion: numeroRelacionStr,
+          correlativoNum: estadoSede.correlativo,
+          departamento: depto,
+          fechaRelacion: fechaRel,
+          operador: operadorActual,
+          sede: sedeActiva,
+          creadoPor: sesionActual.usuario,
+          documentos: docsDepto
+        };
+        estadoSede.relaciones.unshift(nuevaRel);
+        nuevasRelaciones.push(nuevaRel);
+        estadoSede.correlativo += 1;
+      }
+
+      estadoSede.borrador = [];
+      await guardarSedeEnFirebase(sedeActiva);
+      actualizarUI();
+
+      if (nuevasRelaciones.length === 1) {
+        abrirModalRelacion(nuevasRelaciones[0].id);
+      } else {
+        const detalle = nuevasRelaciones.map(r => `• Relación #${r.numeroRelacion} → ${r.departamento} (${r.documentos.length} doc)`).join("\n");
+        alert(`Documentos divididos en ${nuevasRelaciones.length} relaciones distintas en ${sedeActiva}:\n\n${detalle}`);
+        cambiarTab("tab-historial", document.getElementById("nav-tab-historial"));
+      }
+    }
+
+    // =========================================================================
+    // HISTORIAL Y BUSCADOR GLOBAL
+    // =========================================================================
+    function renderizarHistorialRelaciones() {
+      const tbody = document.getElementById("tbody-historial");
+      const filtroDepto = document.getElementById("hist-filtro-depto").value;
+      const estadoSede = getEstadoSedeActiva();
+      const histRW = getPermisoModulo("historial") === "RW";
+
+      const filtradas = estadoSede.relaciones.filter(r => !filtroDepto || r.departamento === filtroDepto);
+
+      if (filtradas.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No hay relaciones registradas en esta sede.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtradas.map(rel => {
+        const badgeClass = rel.departamento === "Contabilidad"
+          ? "badge-conta"
+          : (rel.departamento === "Administración" ? "badge-admin" : "badge-otro");
+
+        return `
+          <tr>
+            <td><span class="badge badge-rel" style="font-size:0.88rem;">Relación #${rel.numeroRelacion}</span></td>
+            <td>${formatearFecha(rel.fechaRelacion)}</td>
+            <td><span class="badge badge-otro">${escapeHtml(rel.sede || sedeActiva)}</span></td>
+            <td><span class="badge ${badgeClass}">${escapeHtml(rel.departamento)}</span></td>
+            <td><strong>${rel.documentos.length}</strong> doc(s)</td>
+            <td style="font-size:0.82rem;">${escapeHtml(rel.operador)}</td>
+            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-print btn-sm" onclick="abrirModalRelacion(${rel.id})">👁️ Ver / Imprimir</button>
+              <button class="btn btn-excel btn-sm" onclick="exportarRelacionExcel(${rel.id})">📊 Excel</button>
+              ${histRW ? `<button class="btn btn-danger btn-sm" onclick="eliminarRelacion(${rel.id})">Eliminar</button>` : ""}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function eliminarRelacion(id) {
+      if (getPermisoModulo("historial") !== "RW") return;
+      if (!confirm("¿Seguro que deseas eliminar esta relación del historial de la sede?")) return;
+      const estadoSede = getEstadoSedeActiva();
+      estadoSede.relaciones = estadoSede.relaciones.filter(r => r.id !== id);
+      await guardarSedeEnFirebase(sedeActiva);
+      actualizarUI();
+    }
+
+    function limpiarFiltrosBuscador() {
+      document.getElementById("busq-desde").value = "";
+      document.getElementById("busq-hasta").value = "";
+      document.getElementById("busq-proveedor").value = "";
+      document.getElementById("busq-numero").value = "";
+      document.getElementById("busq-depto").value = "";
+      buscarDocumentosGlobales();
+    }
+
+    function buscarDocumentosGlobales() {
+      const fDesde  = document.getElementById("busq-desde").value;
+      const fHasta  = document.getElementById("busq-hasta").value;
+      const fProv   = document.getElementById("busq-proveedor").value.trim().toLowerCase();
+      const fNum    = document.getElementById("busq-numero").value.trim().toLowerCase();
+      const fDepto  = document.getElementById("busq-depto").value;
+
+      const resultados = [];
+      const sedesABuscar = tieneTodasLasSedes() ? Object.entries(sedesData) : [[sedeActiva, getEstadoSedeActiva()]];
+
+      sedesABuscar.forEach(([sedeKey, sData]) => {
+        (sData.relaciones || []).forEach(rel => {
+          if (fDepto && rel.departamento !== fDepto) return;
+
+          (rel.documentos || []).forEach(doc => {
+            if (fDesde && doc.fechaRecepcion < fDesde) return;
+            if (fHasta && doc.fechaRecepcion > fHasta) return;
+            if (fProv && !doc.proveedor.toLowerCase().includes(fProv)) return;
+            if (fNum) {
+              const matchDoc = doc.numeroDocumento.toLowerCase().includes(fNum);
+              const matchCtrl = (doc.numeroControl || "").toLowerCase().includes(fNum);
+              if (!matchDoc && !matchCtrl) return;
+            }
+
+            resultados.push({
+              relacionId: rel.id,
+              numeroRelacion: rel.numeroRelacion,
+              fechaRelacion: rel.fechaRelacion,
+              sede: rel.sede || sedeKey,
+              departamento: rel.departamento,
+              ...doc
+            });
+          });
+        });
+      });
+
+      document.getElementById("busq-total").textContent = resultados.length;
+      const tbody = document.getElementById("tbody-buscador");
+
+      if (resultados.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="empty-state">No se encontraron documentos con los criterios de búsqueda actuales.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = resultados.map(item => {
+        const badgeClass = item.departamento === "Contabilidad"
+          ? "badge-conta"
+          : (item.departamento === "Administración" ? "badge-admin" : "badge-otro");
+
+        return `
+          <tr>
+            <td><span class="badge badge-rel">Relación #${item.numeroRelacion}</span></td>
+            <td>${formatearFecha(item.fechaRelacion)}</td>
+            <td><span class="badge badge-otro">${escapeHtml(item.sede)}</span></td>
+            <td><span class="badge ${badgeClass}">${escapeHtml(item.departamento)}</span></td>
+            <td>${formatearFecha(item.fechaRecepcion)}</td>
+            <td><strong>${escapeHtml(item.proveedor)}</strong></td>
+            <td>${escapeHtml(item.tipoDocumento)}</td>
+            <td><strong>${escapeHtml(item.numeroDocumento)}</strong></td>
+            <td>${item.numeroControl ? escapeHtml(item.numeroControl) : '<span style="color:#94a3b8;">N/A</span>'}</td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="abrirModalRelacion(${item.relacionId}, '${escapeHtml(item.numeroDocumento)}')">
+                Abrir #${item.numeroRelacion}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // MODAL DE VISTA PREVIA, IMPRESIÓN Y EXPORTACIÓN EXCEL
+    // =========================================================================
+    function abrirModalRelacion(relacionId, resaltarDocNum = "") {
+      let rel = null;
+      for (const sData of Object.values(sedesData)) {
+        const found = (sData.relaciones || []).find(r => r.id === relacionId);
+        if (found) { rel = found; break; }
+      }
+      if (!rel) return;
+
+      document.getElementById("p-sede").textContent = rel.sede || sedeActiva;
+      document.getElementById("p-depto").textContent = rel.departamento;
+      document.getElementById("p-numero").textContent = rel.numeroRelacion;
+      document.getElementById("p-fecha-rel").textContent = formatearFecha(rel.fechaRelacion);
+      document.getElementById("p-operador").textContent = rel.operador;
+      document.getElementById("p-total-docs").textContent = `${rel.documentos.length} documento(s)`;
+      document.getElementById("p-fecha-imp").textContent = new Date().toLocaleString("es-VE");
+
+      document.getElementById("p-firma-operador").textContent = rel.operador;
+      document.getElementById("p-firma-depto").textContent = rel.departamento;
+
+      const colHeader = rel.departamento === "Contabilidad"
+        ? "N° de Factura"
+        : (rel.departamento === "Administración" ? "N° Nota de Entrega" : "N° Documento");
+      document.getElementById("p-col-doc").textContent = colHeader;
+
+      const targetNum = resaltarDocNum.trim().toUpperCase();
+      const tbody = document.getElementById("p-tbody");
+      tbody.innerHTML = rel.documentos.map((doc, idx) => {
+        const esResaltado = targetNum && doc.numeroDocumento.trim().toUpperCase() === targetNum;
+        return `
+          <tr class="${esResaltado ? "highlight-row" : ""}">
+            <td>${idx + 1}</td>
+            <td>${formatearFecha(doc.fechaRecepcion)}</td>
+            <td>${escapeHtml(doc.proveedor)}</td>
+            <td>${escapeHtml(doc.tipoDocumento)}</td>
+            <td><strong>${escapeHtml(doc.numeroDocumento)}</strong></td>
+            <td>${doc.numeroControl ? escapeHtml(doc.numeroControl) : "N/A"}</td>
+            <td>${doc.observacion ? escapeHtml(doc.observacion) : "-"}</td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("modal-btn-excel").onclick = () => exportarRelacionExcel(rel.id);
+      document.getElementById("modal-relacion").classList.add("open");
+    }
+
+    function cerrarModalRelacion() {
+      document.getElementById("modal-relacion").classList.remove("open");
+    }
+
+    async function guardarLibroExcel(wb, nombreArchivo) {
+      const wbout = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+      const blob = new Blob([wbout], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      });
+
+      if (window.showSaveFilePicker) {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: nombreArchivo,
+            startIn: "desktop",
+            types: [{
+              description: "Libro de Excel (*.xlsx)",
+              accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] }
+            }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(blob);
+          await writable.close();
+          alert(`¡Excel guardado correctamente como "${handle.name}"!`);
+          return true;
+        } catch (err) {
+          if (err.name === "AbortError") return false;
+        }
+      }
+
+      XLSX.writeFile(wb, nombreArchivo);
+      return true;
+    }
+
+    async function exportarRelacionExcel(relacionId) {
+      let rel = null;
+      for (const sData of Object.values(sedesData)) {
+        const found = (sData.relaciones || []).find(r => r.id === relacionId);
+        if (found) { rel = found; break; }
+      }
+      if (!rel) return;
+
+      const colDocTitle = rel.departamento === "Contabilidad"
+        ? "N° de Factura"
+        : (rel.departamento === "Administración" ? "N° de Nota de Entrega" : "N° de Documento");
+
+      const filasExcel = [
+        ["RELACIÓN DE ENTREGA DE DOCUMENTOS"],
+        ["N° de Relación:", rel.numeroRelacion],
+        ["Departamento Destino:", rel.departamento],
+        ["Fecha de la Relación:", formatearFecha(rel.fechaRelacion)],
+        ["Sede Origen:", rel.sede || sedeActiva],
+        ["Operador Responsable:", rel.operador],
+        [],
+        ["#", "Fecha de Recepción", "Proveedor", "Tipo Documento", colDocTitle, "N° de Control", "Observación / Descripción"]
+      ];
+
+      rel.documentos.forEach((doc, index) => {
+        filasExcel.push([
+          index + 1,
+          formatearFecha(doc.fechaRecepcion),
+          doc.proveedor,
+          doc.tipoDocumento,
+          doc.numeroDocumento,
+          doc.numeroControl || "N/A",
+          doc.observacion || ""
+        ]);
+      });
+
+      filasExcel.push([]);
+      filasExcel.push([]);
+      filasExcel.push(["Entregado por:", rel.operador]);
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(filasExcel);
+      ws["!cols"] = [{ wch: 6 }, { wch: 20 }, { wch: 32 }, { wch: 18 }, { wch: 22 }, { wch: 18 }, { wch: 34 }];
+      XLSX.utils.book_append_sheet(wb, ws, `Relacion_${rel.numeroRelacion}`);
+
+      const fechaArchivo = rel.fechaRelacion.split("-").reverse().join("-");
+      const nombreArchivo = `Relacion_${rel.numeroRelacion}_${rel.departamento}_${fechaArchivo}.xlsx`;
+      await guardarLibroExcel(wb, nombreArchivo);
+    }
+
+    async function exportarRelacionGeneralExcel(soloSedeActual = false) {
+      const origenRelaciones = soloSedeActual
+        ? (getEstadoSedeActiva().relaciones || []).map(r => ({ ...r, sede: r.sede || sedeActiva }))
+        : (tieneTodasLasSedes()
+            ? Object.entries(sedesData).flatMap(([sKey, sVal]) => (sVal.relaciones || []).map(r => ({ ...r, sede: r.sede || sKey })))
+            : (getEstadoSedeActiva().relaciones || []).map(r => ({ ...r, sede: r.sede || sedeActiva })));
+
+      const totalDocs = origenRelaciones.reduce((acc, r) => acc + (r.documentos || []).length, 0);
+      if (totalDocs === 0) {
+        alert("No hay documentos registrados para exportar en la relación general.");
+        return false;
+      }
+
+      const filasGeneral = [
+        ["RELACIÓN GENERAL DE TRAZABILIDAD DE DOCUMENTOS"],
+        ["Usuario:", sesionActual ? sesionActual.usuario : ""],
+        ["Alcance:", soloSedeActual ? `Sede: ${sedeActiva}` : (tieneTodasLasSedes() ? "Todas las sedes" : `Sede: ${sedeActiva}`)],
+        ["Operador Responsable:", inputOperador.value.trim() || sesionActual.usuario],
+        ["Fecha de Exportación:", new Date().toLocaleDateString("es-VE")],
+        [],
+        [
+          "#",
+          "N° Relación",
+          "Fecha Relación",
+          "Sede",
+          "Departamento Destino",
+          "Fecha Recepción",
+          "Proveedor",
+          "Tipo Documento",
+          "N° Documento",
+          "N° Control",
+          "Descripción / Observación",
+          "Operador"
+        ]
+      ];
+
+      let contador = 1;
+      const ordenadas = [...origenRelaciones].sort((a, b) => (a.correlativoNum || 0) - (b.correlativoNum || 0));
+
+      ordenadas.forEach(rel => {
+        (rel.documentos || []).forEach(doc => {
+          filasGeneral.push([
+            contador++,
+            rel.numeroRelacion,
+            formatearFecha(rel.fechaRelacion),
+            rel.sede || sedeActiva,
+            rel.departamento,
+            formatearFecha(doc.fechaRecepcion),
+            doc.proveedor,
+            doc.tipoDocumento,
+            doc.numeroDocumento,
+            doc.numeroControl || "N/A",
+            doc.observacion || "Sin descripción",
+            rel.operador || ""
+          ]);
+        });
+      });
+
+      filasGeneral.push([]);
+      filasGeneral.push(["Entregado por:", inputOperador.value.trim() || sesionActual.usuario]);
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(filasGeneral);
+      ws["!cols"] = [
+        { wch: 6 }, { wch: 14 }, { wch: 16 }, { wch: 24 }, { wch: 20 }, { wch: 18 },
+        { wch: 32 }, { wch: 18 }, { wch: 20 }, { wch: 18 }, { wch: 36 }, { wch: 20 }
+      ];
+
+      XLSX.utils.book_append_sheet(wb, ws, "Relacion_General");
+      const hoyStr = new Date().toISOString().split("T")[0].split("-").reverse().join("-");
+      const sufijoSede = soloSedeActual ? `_${sedeActiva.replace(/[^A-Z0-9]+/gi, "_")}` : "";
+      return await guardarLibroExcel(wb, `Relacion_General${sufijoSede}_${hoyStr}.xlsx`);
+    }
+
+    // Exponer funciones necesarias a atributos onclick del HTML
+    window.cambiarTab = cambiarTab;
+    window.cambiarSedeActivaAdmin = cambiarSedeActivaAdmin;
+    window.reiniciarCorrelativo = reiniciarCorrelativo;
+    window.reiniciarRegistrosSedeConExportacion = reiniciarRegistrosSedeConExportacion;
+    window.vaciarBorrador = vaciarBorrador;
+    window.cerrarYRepartirRelacion = cerrarYRepartirRelacion;
+    window.quitarDeBorrador = quitarDeBorrador;
+    window.renderizarHistorialRelaciones = renderizarHistorialRelaciones;
+    window.abrirModalRelacion = abrirModalRelacion;
+    window.cerrarModalRelacion = cerrarModalRelacion;
+    window.exportarRelacionExcel = exportarRelacionExcel;
+    window.eliminarRelacion = eliminarRelacion;
+    window.exportarRelacionGeneralExcel = exportarRelacionGeneralExcel;
+    window.limpiarFiltrosBuscador = limpiarFiltrosBuscador;
+    window.buscarDocumentosGlobales = buscarDocumentosGlobales;
+    window.abrirModalImportarExcel = abrirModalImportarExcel;
+    window.cerrarModalImportarExcel = cerrarModalImportarExcel;
+    window.procesarArchivoExcelProveedores = procesarArchivoExcelProveedores;
+    window.confirmarImportacionProveedores = confirmarImportacionProveedores;
+    window.renderizarTablaProveedores = renderizarTablaProveedores;
+    window.limpiarFiltroProveedores = limpiarFiltroProveedores;
+    window.abrirModalEditarProveedor = abrirModalEditarProveedor;
+    window.cerrarModalEditarProveedor = cerrarModalEditarProveedor;
+    window.eliminarProveedor = eliminarProveedor;
+    window.aprobarSolicitudProveedor = aprobarSolicitudProveedor;
+    window.rechazarSolicitudProveedor = rechazarSolicitudProveedor;
+    window.seleccionarSugerenciaDesdeClick = seleccionarSugerenciaDesdeClick;
+    window.aplicarPlantillaRolEnNuevoUsuario = aplicarPlantillaRolEnNuevoUsuario;
+    window.aplicarPlantillaRolEnEditarUsuario = aplicarPlantillaRolEnEditarUsuario;
+    window.abrirModalEditarUsuario = abrirModalEditarUsuario;
+    window.cerrarModalEditarUsuario = cerrarModalEditarUsuario;
+    window.eliminarUsuario = eliminarUsuario;
+    window.abrirModalEditarRol = abrirModalEditarRol;
+    window.cerrarModalEditarRol = cerrarModalEditarRol;
+    window.eliminarRol = eliminarRol;
+    window.cerrarSesion = cerrarSesion;
+  </script>
+</body>
+</html>
