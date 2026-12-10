@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tra-AK</title>
+  <title>TR-AK</title>
   <!-- Librería SheetJS para leer y generar archivos Excel (.xlsx) reales -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
@@ -818,6 +818,9 @@
     }
 
     @media print {
+      @page {
+        margin: 10mm;
+      }
       body {
         background: white;
         padding: 0;
@@ -864,7 +867,7 @@
   <div id="login-screen" class="login-wrapper">
     <div class="login-card">
       <h2>Iniciar Sesión</h2>
-      <p>Sistema de Trazabilidad</p>
+      <p>Sistema de Trazabilidad · Base de Datos por Sede</p>
       <form id="form-login" style="display: flex; flex-direction: column; gap: 14px;">
         <div class="form-group">
           <label for="login-usuario">Usuario</label>
@@ -886,13 +889,13 @@
   <div id="app-screen" class="container" style="display: none;">
     <header>
       <div>
-        <h1>Tra-AK</h1>
-        <p>Sistema de Control de Trazabilidad</p>
+        <h1>Control de Trazabilidad de Documentos</h1>
+        <p>Departamento / Destino de valija según proveedor · Catálogo global de proveedores</p>
       </div>
       <div class="header-right">
         <div class="meta-config">
           <div id="caja-sede-admin" style="display: none;">
-            <label for="selector-sede-trabajo">Sede de Trabajo</label>
+            <label for="selector-sede-trabajo">Sede de Trabajo (Admin)</label>
             <select id="selector-sede-trabajo" onchange="cambiarSedeActivaAdmin()"></select>
           </div>
           <div id="caja-sede-fija">
@@ -900,7 +903,7 @@
             <input type="text" id="cfg-sede" readonly />
           </div>
           <div>
-            <label for="cfg-operador">Operador Responsable</label>
+            <label for="cfg-operador">Analista / Operador Responsable</label>
             <input type="text" id="cfg-operador" />
           </div>
         </div>
@@ -909,7 +912,7 @@
             <div style="font-weight: 700;" id="sesion-usuario-label"></div>
             <div style="font-size: 0.72rem; opacity: 0.88;" id="sesion-rol-sede-label"></div>
           </div>
-          <span class="sync-tag" id="sync-status">Activo</span>
+          <span class="sync-tag" id="sync-status">Sincronizado</span>
           <button type="button" class="btn btn-outline btn-sm" onclick="cerrarSesion()">Salir</button>
         </div>
       </div>
@@ -946,7 +949,7 @@
             <strong id="stat-borrador">0</strong>
           </div>
           <div class="stat-chip">
-            <span>Proveedores</span>
+            <span>Proveedores Globales</span>
             <strong id="stat-proveedores">0</strong>
           </div>
         </div>
@@ -1103,7 +1106,7 @@
                 <th>Sede</th>
                 <th>Departamento / Valija Destino</th>
                 <th>Cant. Docs</th>
-                <th>Operador</th>
+                <th>Analista / Operador</th>
                 <th>Acciones de Lote</th>
               </tr>
             </thead>
@@ -1268,13 +1271,13 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- PESTAÑA 5: GESTIÓN DE USUARIOS CIFRADOS (SOLO ADMINISTRADOR)        -->
+    <!-- PESTAÑA 5: GESTIÓN DE USUARIOS (SOLO ADMINISTRADOR)                -->
     <!-- ===================================================================== -->
     <div id="tab-usuarios" class="tab-content">
       <div class="card">
         <div class="card-header">
           <div class="card-title">Crear Nuevo Usuario (Sede, Rol y Permisos Personalizables)</div>
-          <span class="badge badge-rel">Cifrado AES-256-GCM en Firebase</span>
+          <span class="badge badge-rel">Sincronización en Firebase</span>
         </div>
         <form id="form-nuevo-usuario">
           <div class="form-grid" style="margin-bottom: 16px;">
@@ -1611,10 +1614,10 @@
     <div class="modal-box">
       <div class="modal-actions">
         <div>
-          <strong style="font-size: 1.05rem; color: var(--primary);">Detalle de Relación de Documentos</strong>
+          <strong style="font-size: 1.05rem; color: var(--primary);">Detalle de Relación</strong>
         </div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-          <button class="btn btn-excel" id="modal-btn-excel">📊 Guardar Excel (.xlsx) en Escritorio</button>
+          <button class="btn btn-excel" id="modal-btn-excel">📊 Guardar Excel (.xlsx)</button>
           <button class="btn btn-print" onclick="window.print()">🖨️ Imprimir Relación</button>
           <button class="btn btn-outline" onclick="cerrarModalRelacion()">✕ Cerrar</button>
         </div>
@@ -1623,9 +1626,7 @@
       <div class="print-sheet" id="print-area">
         <div class="print-sheet-header">
           <div>
-            <h2>Relación de Entrega de Documentos / Valija</h2>
-            <p style="font-size: 0.9rem; margin-top: 4px;"><strong>Sede Origen:</strong> <span id="p-sede"></span></p>
-            <p style="font-size: 0.9rem;"><strong>Departamento / Valija Destino:</strong> <span id="p-depto"></span></p>
+            <h2 id="p-titulo-relacion">RELACIÓN DE SEDE PARA DESTINO</h2>
           </div>
           <div class="print-rel-number">
             RELACIÓN N° <span id="p-numero">001</span>
@@ -1633,8 +1634,8 @@
         </div>
 
         <div class="print-meta-grid">
+          <div><strong>Analista / Operador Responsable:</strong> <span id="p-operador"></span></div>
           <div><strong>Fecha de la Relación:</strong> <span id="p-fecha-rel"></span></div>
-          <div><strong>Operador Responsable:</strong> <span id="p-operador"></span></div>
           <div><strong>Total de Documentos:</strong> <span id="p-total-docs"></span></div>
           <div><strong>Fecha/Hora Impresión:</strong> <span id="p-fecha-imp"></span></div>
         </div>
@@ -1658,12 +1659,11 @@
 
         <div class="signatures">
           <div class="sig-line">
-            <strong>Entregado Por:</strong><br />
-            <span id="p-firma-operador">Nayin Torres</span><br />
-            Operador / Sede Origen
+            <strong>Analista / Operador Responsable:</strong><br />
+            <span id="p-firma-operador"></span>
           </div>
           <div class="sig-line">
-            <strong>Recibido Conforme (<span id="p-firma-depto">Dpto</span>):</strong><br />
+            <strong>Recibido Conforme:</strong><br />
             Nombre, Firma y Sello<br />
             Fecha / Hora de Recepción
           </div>
@@ -1870,6 +1870,13 @@
       return encontrado ? encontrado.nombre : limpio;
     }
 
+    function limpiarSegmentoArchivo(texto) {
+      return String(texto || "")
+        .trim()
+        .replace(/[\\/:*?"<>|]+/g, "")
+        .replace(/\s+/g, "_");
+    }
+
     // =========================================================================
     // INICIALIZACIÓN DE ADMIN, ROLES, SEDES, VALIJAS Y PROVEEDORES EN FIREBASE
     // =========================================================================
@@ -2040,7 +2047,7 @@
     }
 
     // =========================================================================
-    // CARGA Y GUARDADO DE INFORMACIÓN CIFRADA POR SEDE
+    // CARGA Y GUARDADO DE INFORMACIÓN POR SEDE
     // =========================================================================
     async function cargarDatosSedesDesdeFirebase() {
       sedesData = {};
@@ -2105,7 +2112,7 @@
       const estado = asegurarSedeEnMemoria(keySede);
       const syncTag = document.getElementById("sync-status");
       try {
-        if (syncTag) syncTag.textContent = "CIFRANDO...";
+        if (syncTag) syncTag.textContent = "Guardando...";
         const payload = {
           sede: keySede,
           relaciones: estado.relaciones || [],
@@ -2116,9 +2123,9 @@
         };
         const cifrado = await cifrarObjeto(payload);
         await set(ref(db, `sedesCifrado/${sanitizarClaveFirebase(keySede)}`), cifrado);
-        if (syncTag) syncTag.textContent = "CIFRADO ACTIVO";
+        if (syncTag) syncTag.textContent = "Sincronizado";
       } catch (err) {
-        if (syncTag) syncTag.textContent = "ERROR SYNC";
+        if (syncTag) syncTag.textContent = "Error sync";
         console.error("Error guardando sede en Firebase:", err);
       }
     }
@@ -2133,7 +2140,7 @@
       const btnLogin = document.getElementById("btn-login");
 
       loginStatus.className = "login-status info";
-      loginStatus.textContent = "Verificando credenciales cifradas en Firebase...";
+      loginStatus.textContent = "Verificando credenciales...";
       btnLogin.disabled = true;
 
       try {
@@ -4166,18 +4173,20 @@
       }
       if (!rel) return;
 
-      document.getElementById("p-sede").textContent = rel.sede || sedeActiva;
-      document.getElementById("p-depto").textContent = rel.departamento;
+      const sedeRel = rel.sede || sedeActiva;
+      const deptoRel = rel.departamento || "General";
+      const analistaRel = rel.operador || sesionActual.usuario;
+
+      document.getElementById("p-titulo-relacion").textContent = `RELACIÓN DE ${sedeRel} PARA ${deptoRel}`;
       document.getElementById("p-numero").textContent = rel.numeroRelacion;
       document.getElementById("p-fecha-rel").textContent = formatearFecha(rel.fechaRelacion);
-      document.getElementById("p-operador").textContent = rel.operador;
+      document.getElementById("p-operador").textContent = analistaRel;
       document.getElementById("p-total-docs").textContent = `${rel.documentos.length} documento(s)`;
       document.getElementById("p-fecha-imp").textContent = new Date().toLocaleString("es-VE");
 
-      document.getElementById("p-firma-operador").textContent = rel.operador;
-      document.getElementById("p-firma-depto").textContent = rel.departamento;
+      document.getElementById("p-firma-operador").textContent = analistaRel;
 
-      const tipoDocRel = obtenerTipoDocumentoPorDepto(rel.departamento);
+      const tipoDocRel = obtenerTipoDocumentoPorDepto(deptoRel);
       document.getElementById("p-col-doc").textContent = `N° de ${tipoDocRel}`;
 
       const targetNum = resaltarDocNum.trim().toUpperCase();
@@ -4243,16 +4252,17 @@
       }
       if (!rel) return;
 
-      const tipoDocRel = obtenerTipoDocumentoPorDepto(rel.departamento);
+      const sedeRel = rel.sede || sedeActiva;
+      const deptoRel = rel.departamento || "General";
+      const analistaRel = rel.operador || sesionActual.usuario;
+      const tipoDocRel = obtenerTipoDocumentoPorDepto(deptoRel);
       const colDocTitle = `N° de ${tipoDocRel}`;
 
       const filasExcel = [
-        ["RELACIÓN DE ENTREGA DE DOCUMENTOS / VALIJA"],
+        [`RELACIÓN DE ${sedeRel} PARA ${deptoRel}`],
         ["N° de Relación:", rel.numeroRelacion],
-        ["Departamento / Valija Destino:", rel.departamento],
         ["Fecha de la Relación:", formatearFecha(rel.fechaRelacion)],
-        ["Sede Origen:", rel.sede || sedeActiva],
-        ["Operador Responsable:", rel.operador],
+        ["Analista / Operador Responsable:", analistaRel],
         [],
         ["#", "Fecha de Recepción", "Proveedor", "Tipo Documento", colDocTitle, "N° de Control", "Observación / Descripción"]
       ];
@@ -4271,16 +4281,17 @@
 
       filasExcel.push([]);
       filasExcel.push([]);
-      filasExcel.push(["Entregado por:", rel.operador]);
+      filasExcel.push(["Analista / Operador Responsable:", analistaRel]);
 
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.aoa_to_sheet(filasExcel);
       ws["!cols"] = [{ wch: 6 }, { wch: 20 }, { wch: 32 }, { wch: 18 }, { wch: 22 }, { wch: 18 }, { wch: 34 }];
       XLSX.utils.book_append_sheet(wb, ws, `Relacion_${rel.numeroRelacion}`);
 
-      const fechaArchivo = rel.fechaRelacion.split("-").reverse().join("-");
-      const deptoLimpio = String(rel.departamento || "Destino").replace(/[^A-Z0-9]+/gi, "_");
-      const nombreArchivo = `Relacion_${rel.numeroRelacion}_${deptoLimpio}_${fechaArchivo}.xlsx`;
+      const dptoPart = limpiarSegmentoArchivo(deptoRel);
+      const fechaPart = limpiarSegmentoArchivo(formatearFecha(rel.fechaRelacion).replace(/\//g, "-"));
+      const sedePart = limpiarSegmentoArchivo(sedeRel);
+      const nombreArchivo = `${dptoPart}-${fechaPart}-${sedePart}.xlsx`;
       await guardarLibroExcel(wb, nombreArchivo);
     }
 
@@ -4297,11 +4308,12 @@
         return false;
       }
 
+      const analistaActual = inputOperador.value.trim() || sesionActual.usuario;
+
       const filasGeneral = [
         ["RELACIÓN GENERAL DE TRAZABILIDAD DE DOCUMENTOS"],
-        ["Usuario:", sesionActual ? sesionActual.usuario : ""],
+        ["Analista / Operador Responsable:", analistaActual],
         ["Alcance:", soloSedeActual ? `Sede: ${sedeActiva}` : (tieneTodasLasSedes() ? "Todas las sedes" : `Sede: ${sedeActiva}`)],
-        ["Operador Responsable:", inputOperador.value.trim() || sesionActual.usuario],
         ["Fecha de Exportación:", new Date().toLocaleDateString("es-VE")],
         [],
         [
@@ -4316,7 +4328,7 @@
           "N° Documento",
           "N° Control",
           "Descripción / Observación",
-          "Operador"
+          "Analista / Operador Responsable"
         ]
       ];
 
@@ -4343,19 +4355,20 @@
       });
 
       filasGeneral.push([]);
-      filasGeneral.push(["Entregado por:", inputOperador.value.trim() || sesionActual.usuario]);
+      filasGeneral.push(["Analista / Operador Responsable:", analistaActual]);
 
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.aoa_to_sheet(filasGeneral);
       ws["!cols"] = [
         { wch: 6 }, { wch: 14 }, { wch: 16 }, { wch: 24 }, { wch: 24 }, { wch: 18 },
-        { wch: 32 }, { wch: 18 }, { wch: 20 }, { wch: 18 }, { wch: 36 }, { wch: 20 }
+        { wch: 32 }, { wch: 18 }, { wch: 20 }, { wch: 18 }, { wch: 36 }, { wch: 24 }
       ];
 
       XLSX.utils.book_append_sheet(wb, ws, "Relacion_General");
-      const hoyStr = new Date().toISOString().split("T")[0].split("-").reverse().join("-");
-      const sufijoSede = soloSedeActual ? `_${sedeActiva.replace(/[^A-Z0-9]+/gi, "_")}` : "";
-      return await guardarLibroExcel(wb, `Relacion_General${sufijoSede}_${hoyStr}.xlsx`);
+      const dptoPart = "GENERAL";
+      const fechaPart = limpiarSegmentoArchivo(new Date().toLocaleDateString("es-VE").replace(/\//g, "-"));
+      const sedePart = limpiarSegmentoArchivo(soloSedeActual || !tieneTodasLasSedes() ? sedeActiva : TODAS_LAS_SEDES);
+      return await guardarLibroExcel(wb, `${dptoPart}-${fechaPart}-${sedePart}.xlsx`);
     }
 
     // Exponer funciones necesarias a atributos onclick del HTML
