@@ -928,6 +928,7 @@
       <button class="tab-btn" id="nav-tab-usuarios" style="display: none;" onclick="cambiarTab('tab-usuarios', this)">5. Usuarios (<span id="count-usuarios">0</span>)</button>
       <button class="tab-btn" id="nav-tab-roles" style="display: none;" onclick="cambiarTab('tab-roles', this)">6. Roles y Permisos (<span id="count-roles">0</span>)</button>
       <button class="tab-btn" id="nav-tab-destinos-valija" style="display: none;" onclick="cambiarTab('tab-destinos-valija', this)">7. Destinos de Valija (<span id="count-destinos-valija">0</span>)</button>
+      <button class="tab-btn" id="nav-tab-sedes" style="display: none;" onclick="cambiarTab('tab-sedes', this)">8. Sedes (<span id="count-sedes">0</span>)</button>
     </div>
 
     <!-- ===================================================================== -->
@@ -1436,9 +1437,104 @@
         </div>
       </div>
     </div>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 8: CREAR Y EDITAR SEDES (EXCLUSIVO ADMINISTRADOR)           -->
+    <!-- ===================================================================== -->
+    <div id="tab-sedes" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Crear Nueva Sede (Exclusivo Administrador)</div>
+          <span class="badge badge-conta">Solo Rol ADMINISTRADOR</span>
+        </div>
+        <form id="form-nueva-sede" class="form-grid">
+          <div class="form-group">
+            <label for="sede-nombre">Nombre de la Sede *</label>
+            <input type="text" id="sede-nombre" placeholder="Ej. FAMILIA CENTER 02 (BELLA VISTA)" required />
+          </div>
+          <div class="form-group">
+            <label for="sede-codigo">Código / Abreviatura (Opcional)</label>
+            <input type="text" id="sede-codigo" placeholder="Ej. FC-02" />
+          </div>
+          <div class="form-group">
+            <label for="sede-correlativo-ini">Correlativo Inicial</label>
+            <input type="number" id="sede-correlativo-ini" min="1" value="1" />
+          </div>
+          <div class="form-group">
+            <label for="sede-estado">Estado</label>
+            <select id="sede-estado">
+              <option value="ACTIVA">ACTIVA</option>
+              <option value="INACTIVA">INACTIVA</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <button type="submit" class="btn btn-primary">+ Crear Sede</button>
+          </div>
+        </form>
+        <p style="font-size: 0.82rem; color: var(--muted); margin-top: 10px;">
+          * Al crear una sede se inicializa su espacio cifrado en Firebase y queda disponible en el selector de sedes, en la asignación de usuarios y en el buscador global.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Sedes Registradas</div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Nombre de la Sede</th>
+                <th>Código</th>
+                <th>Próximo Correlativo</th>
+                <th>Relaciones / Borrador</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-sedes"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </div>
 
   <datalist id="lista-sedes-sugeridas"></datalist>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL EDITAR SEDE                                                     -->
+  <!-- ===================================================================== -->
+  <div id="modal-editar-sede" class="modal-backdrop dialog-center">
+    <div class="dialog-box">
+      <div class="dialog-title">Editar Sede</div>
+      <form id="form-editar-sede" style="display: flex; flex-direction: column; gap: 14px;">
+        <input type="hidden" id="edit-sede-original" />
+        <div class="form-group">
+          <label for="edit-sede-nombre">Nombre de la Sede *</label>
+          <input type="text" id="edit-sede-nombre" required />
+        </div>
+        <div class="form-group">
+          <label for="edit-sede-codigo">Código / Abreviatura</label>
+          <input type="text" id="edit-sede-codigo" />
+        </div>
+        <div class="form-group">
+          <label for="edit-sede-correlativo">Próximo N° de Relación (Correlativo)</label>
+          <input type="number" id="edit-sede-correlativo" min="1" required />
+        </div>
+        <div class="form-group">
+          <label for="edit-sede-estado">Estado</label>
+          <select id="edit-sede-estado">
+            <option value="ACTIVA">ACTIVA</option>
+            <option value="INACTIVA">INACTIVA</option>
+          </select>
+        </div>
+        <div class="dialog-actions" style="margin-top: 6px;">
+          <button type="button" class="btn btn-outline" onclick="cerrarModalEditarSede()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- ===================================================================== -->
   <!-- MODAL EDITAR DESTINO DE VALIJA                                        -->
@@ -1800,8 +1896,47 @@
     let rolesLista = [];
     let destinosValija = [];
 
-    let sedeActiva = SEDE_DEFECTO;
-    let sedesCatalogo = [SEDE_DEFECTO];
+    const STORAGE_KEY_SEDE_BASE = "TRAZABILIDAD_SEDE_BASE_V1";
+
+    function cargarSedeBaseLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_SEDE_BASE);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.nombre) {
+            return {
+              nombre: String(parsed.nombre).trim().toUpperCase(),
+              codigo: String(parsed.codigo || "").trim().toUpperCase()
+            };
+          }
+        }
+      } catch (e) {}
+      return { nombre: SEDE_DEFECTO, codigo: "FC-01" };
+    }
+
+    function guardarSedeBaseLocal(nombre, codigo = "") {
+      try {
+        localStorage.setItem(STORAGE_KEY_SEDE_BASE, JSON.stringify({
+          nombre: String(nombre || SEDE_DEFECTO).trim().toUpperCase(),
+          codigo: String(codigo || "").trim().toUpperCase()
+        }));
+      } catch (e) {}
+    }
+
+    let sedeBaseActual = cargarSedeBaseLocal();
+    function getSedeBaseNombre() {
+      return (sedeBaseActual?.nombre || SEDE_DEFECTO).trim().toUpperCase();
+    }
+
+    let sedeActiva = getSedeBaseNombre();
+    let sedesCatalogo = [getSedeBaseNombre()];
+    let sedesMeta = {
+      [getSedeBaseNombre()]: {
+        nombre: getSedeBaseNombre(),
+        codigo: sedeBaseActual?.codigo ?? "FC-01",
+        estado: "ACTIVA"
+      }
+    };
     let sedesData = {};
     let proveedores = [];
     let solicitudesProveedores = [];
@@ -1839,10 +1974,26 @@
       return esAdministrador() && tieneTodasLasSedes();
     }
 
-    function asegurarSedeEnMemoria(nombreSede) {
+    function asegurarSedeEnMemoria(nombreSede, metaExtra = null) {
       const key = (nombreSede || SEDE_DEFECTO).trim().toUpperCase();
-      if (!sedesCatalogo.includes(key) && key !== TODAS_LAS_SEDES) {
+      if (!key || key === TODAS_LAS_SEDES) return sedesData[SEDE_DEFECTO];
+      if (!sedesCatalogo.includes(key)) {
         sedesCatalogo.push(key);
+      }
+      if (!sedesMeta[key]) {
+        const esBase = key === getSedeBaseNombre();
+        sedesMeta[key] = {
+          nombre: key,
+          codigo: esBase ? (sedeBaseActual?.codigo ?? "FC-01") : "",
+          estado: "ACTIVA"
+        };
+      }
+      if (metaExtra && typeof metaExtra === "object") {
+        sedesMeta[key] = {
+          ...sedesMeta[key],
+          ...metaExtra,
+          nombre: key
+        };
       }
       if (!sedesData[key]) {
         sedesData[key] = {
@@ -1918,11 +2069,12 @@
         await set(ref(db, "solicitudesProveedoresCifrado"), await cifrarObjeto([]));
       }
 
-      const sedeKey = sanitizarClaveFirebase(SEDE_DEFECTO);
+      const baseNombre = getSedeBaseNombre();
+      const sedeKey = sanitizarClaveFirebase(baseNombre);
       const sedeSnap = await get(ref(db, `sedesCifrado/${sedeKey}`));
       if (!sedeSnap.exists()) {
         await set(ref(db, `sedesCifrado/${sedeKey}`), await cifrarObjeto({
-          sede: SEDE_DEFECTO,
+          sede: baseNombre,
           relaciones: [],
           borrador: [],
           correlativo: 1
@@ -1981,7 +2133,7 @@
 
       const usersSnap = await get(ref(db, "usuarios"));
       usuariosLista = [];
-      sedesCatalogo = [SEDE_DEFECTO];
+      sedesCatalogo = [getSedeBaseNombre()];
 
       if (usersSnap.exists()) {
         const raw = usersSnap.val();
@@ -2025,11 +2177,307 @@
         const descSol = await descifrarObjeto(solSnap.val());
         if (Array.isArray(descSol)) solicitudesProveedores = descSol;
       }
+
+      const sedesMetaSnap = await get(ref(db, "sedesMetaCifrado"));
+      if (sedesMetaSnap.exists()) {
+        const descSedes = await descifrarObjeto(sedesMetaSnap.val());
+        if (Array.isArray(descSedes)) {
+          descSedes.forEach(sm => {
+            const nom = String(sm.nombre || "").trim().toUpperCase();
+            if (nom && nom !== TODAS_LAS_SEDES) {
+              asegurarSedeEnMemoria(nom, {
+                codigo: sm.codigo || "",
+                estado: sm.estado || "ACTIVA"
+              });
+            }
+          });
+        }
+      }
+      const baseNom = getSedeBaseNombre();
+      asegurarSedeEnMemoria(baseNom, { codigo: sedeBaseActual?.codigo ?? "FC-01" });
+      sedesCatalogo = Array.from(new Set(sedesCatalogo));
+      document.getElementById("count-sedes").textContent = sedesCatalogo.length;
     }
 
     async function guardarDestinosValijaEnFirebase() {
       await set(ref(db, "destinosValijaCifrado"), await cifrarObjeto(destinosValija));
       document.getElementById("count-destinos-valija").textContent = destinosValija.length;
+    }
+
+    async function guardarSedesMetaEnFirebase() {
+      const lista = sedesCatalogo.map(nombre => ({
+        nombre,
+        codigo: sedesMeta[nombre]?.codigo || "",
+        estado: sedesMeta[nombre]?.estado || "ACTIVA"
+      }));
+      await set(ref(db, "sedesMetaCifrado"), await cifrarObjeto(lista));
+      document.getElementById("count-sedes").textContent = sedesCatalogo.length;
+    }
+
+    function getSedesActivasParaSelector() {
+      const activas = sedesCatalogo.filter(s => (sedesMeta[s]?.estado || "ACTIVA") === "ACTIVA" || s === sedeActiva);
+      return activas.length > 0 ? activas : [SEDE_DEFECTO];
+    }
+
+    document.getElementById("form-nueva-sede").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      if (!esAdministrador()) return;
+
+      const nombre = document.getElementById("sede-nombre").value.trim().toUpperCase();
+      const codigo = document.getElementById("sede-codigo").value.trim().toUpperCase();
+      const corrIni = Math.max(1, parseInt(document.getElementById("sede-correlativo-ini").value, 10) || 1);
+      const estado = document.getElementById("sede-estado").value || "ACTIVA";
+
+      if (!nombre) return;
+      if (nombre === TODAS_LAS_SEDES) {
+        alert(`El nombre "${TODAS_LAS_SEDES}" está reservado para acceso global.`);
+        return;
+      }
+
+      const yaExiste = sedesCatalogo.includes(nombre);
+      const datosSede = asegurarSedeEnMemoria(nombre, { codigo, estado });
+      if (!yaExiste) {
+        datosSede.correlativo = corrIni;
+      } else {
+        sedesMeta[nombre].codigo = codigo;
+        sedesMeta[nombre].estado = estado;
+      }
+
+      await guardarSedesMetaEnFirebase();
+      await guardarSedeEnFirebase(nombre);
+
+      this.reset();
+      document.getElementById("sede-correlativo-ini").value = "1";
+      poblarSelectorSedes();
+      actualizarUI();
+      alert(yaExiste ? `Sede "${nombre}" actualizada.` : `Sede "${nombre}" creada correctamente.`);
+    });
+
+    function abrirModalEditarSede(nombreSede) {
+      if (!esAdministrador()) return;
+      const key = (nombreSede || "").trim().toUpperCase();
+      if (!key || !sedesCatalogo.includes(key)) return;
+
+      const datosSede = asegurarSedeEnMemoria(key);
+      const meta = sedesMeta[key] || { nombre: key, codigo: "", estado: "ACTIVA" };
+
+      dialogoActivo = true;
+      document.getElementById("edit-sede-original").value = key;
+      document.getElementById("edit-sede-nombre").value = key;
+      document.getElementById("edit-sede-codigo").value = meta.codigo || "";
+      document.getElementById("edit-sede-correlativo").value = datosSede.correlativo || 1;
+      document.getElementById("edit-sede-estado").value = meta.estado || "ACTIVA";
+      document.getElementById("modal-editar-sede").classList.add("open");
+    }
+
+    function cerrarModalEditarSede() {
+      document.getElementById("modal-editar-sede").classList.remove("open");
+      dialogoActivo = false;
+    }
+
+    document.getElementById("form-editar-sede").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      if (!esAdministrador()) return;
+
+      const oldNombre = document.getElementById("edit-sede-original").value.trim().toUpperCase();
+      const nuevoNombre = document.getElementById("edit-sede-nombre").value.trim().toUpperCase();
+      const nuevoCodigo = document.getElementById("edit-sede-codigo").value.trim().toUpperCase();
+      const nuevoCorr = Math.max(1, parseInt(document.getElementById("edit-sede-correlativo").value, 10) || 1);
+      const nuevoEstado = document.getElementById("edit-sede-estado").value || "ACTIVA";
+
+      if (!nuevoNombre) return;
+      if (nuevoNombre === TODAS_LAS_SEDES) {
+        alert(`El nombre "${TODAS_LAS_SEDES}" está reservado para acceso global.`);
+        return;
+      }
+
+      if (nuevoNombre !== oldNombre && sedesCatalogo.includes(nuevoNombre)) {
+        alert(`Ya existe otra sede registrada con el nombre "${nuevoNombre}".`);
+        return;
+      }
+
+      const esSedeBase = (oldNombre === getSedeBaseNombre());
+      let oldData = sedesData[oldNombre] || { relaciones: [], borrador: [], correlativo: 1 };
+
+      // Recuperar datos de Firebase del nombre anterior si existían
+      try {
+        const oldSnap = await get(ref(db, `sedesCifrado/${sanitizarClaveFirebase(oldNombre)}`));
+        if (oldSnap.exists()) {
+          const descOld = await descifrarObjeto(oldSnap.val());
+          if (descOld) {
+            const relsFb = Array.isArray(descOld.relaciones) ? descOld.relaciones : [];
+            const borrFb = Array.isArray(descOld.borrador) ? descOld.borrador : [];
+            const corrFb = parseInt(descOld.correlativo, 10) || 1;
+            if (relsFb.length > (oldData.relaciones || []).length) {
+              oldData.relaciones = relsFb;
+            }
+            if (borrFb.length > (oldData.borrador || []).length) {
+              oldData.borrador = borrFb;
+            }
+            if (corrFb > (oldData.correlativo || 1)) {
+              oldData.correlativo = corrFb;
+            }
+          }
+        }
+      } catch (err) {
+        console.warn("No se pudieron leer datos previos de la sede anterior:", err);
+      }
+
+      const relacionesActualizadas = (oldData.relaciones || []).map(r => ({
+        ...r,
+        sede: nuevoNombre
+      }));
+
+      if (esSedeBase) {
+        sedeBaseActual = { nombre: nuevoNombre, codigo: nuevoCodigo };
+        guardarSedeBaseLocal(nuevoNombre, nuevoCodigo);
+      }
+
+      if (nuevoNombre !== oldNombre) {
+        sedesCatalogo = sedesCatalogo.map(s => (s === oldNombre ? nuevoNombre : s));
+        delete sedesMeta[oldNombre];
+        delete sedesData[oldNombre];
+
+        // Eliminar nodo antiguo de sede en Firebase si existe
+        try {
+          await remove(ref(db, `sedesCifrado/${sanitizarClaveFirebase(oldNombre)}`));
+        } catch (err) {
+          console.warn("No se pudo eliminar nodo anterior de sede:", err);
+        }
+
+        // Actualizar usuarios que tenían asignada la sede anterior
+        for (const u of usuariosLista) {
+          if (u.sedeAsignada === oldNombre) {
+            const uSnap = await get(ref(db, `usuarios/${u.userId}`));
+            if (uSnap.exists()) {
+              const uRec = uSnap.val();
+              const uCreds = await descifrarObjeto(uRec.credencialesCifradas);
+              if (uCreds) {
+                uCreds.sedeAsignada = nuevoNombre;
+                const nuevaCifra = await cifrarObjeto(uCreds);
+                await update(ref(db, `usuarios/${u.userId}`), {
+                  sedeAsignada: nuevoNombre,
+                  credencialesCifradas: nuevaCifra,
+                  actualizadoEn: Date.now()
+                });
+              }
+            }
+            u.sedeAsignada = nuevoNombre;
+          }
+        }
+
+        if (sesionActual.sedeAsignada === oldNombre) {
+          sesionActual.sedeAsignada = nuevoNombre;
+        }
+        if (sedeActiva === oldNombre) {
+          sedeActiva = nuevoNombre;
+        }
+      }
+
+      sedesMeta[nuevoNombre] = {
+        nombre: nuevoNombre,
+        codigo: nuevoCodigo,
+        estado: nuevoEstado
+      };
+      sedesData[nuevoNombre] = {
+        relaciones: relacionesActualizadas,
+        borrador: oldData.borrador || [],
+        correlativo: nuevoCorr
+      };
+
+      await guardarSedesMetaEnFirebase();
+      await guardarSedeEnFirebase(nuevoNombre);
+      await cargarRolesUsuariosYCatalogos();
+
+      cerrarModalEditarSede();
+      poblarSelectorSedes();
+      renderizarTablaUsuarios();
+      actualizarUI();
+      alert(`Sede "${nuevoNombre}" guardada correctamente.`);
+    });
+
+    async function eliminarSede(nombreSede) {
+      if (!esAdministrador()) return;
+      const key = (nombreSede || "").trim().toUpperCase();
+      if (key === getSedeBaseNombre()) {
+        alert("La sede principal actual no se puede eliminar; si deseas cambiarla, edita su nombre o cámbiala desde otra sede.");
+        return;
+      }
+      if (sedesCatalogo.length <= 1) {
+        alert("Debe existir al menos una sede registrada en el sistema.");
+        return;
+      }
+
+      const dataSede = sedesData[key] || { relaciones: [], borrador: [] };
+      const tieneDocs = (dataSede.relaciones || []).length > 0 || (dataSede.borrador || []).length > 0;
+      const msg = tieneDocs
+        ? `La sede "${key}" tiene relaciones o documentos registrados. ¿Seguro que deseas eliminarla junto con sus datos locales/Firebase?`
+        : `¿Deseas eliminar la sede "${key}"?`;
+
+      if (!confirm(msg)) return;
+
+      sedesCatalogo = sedesCatalogo.filter(s => s !== key);
+      delete sedesMeta[key];
+      delete sedesData[key];
+
+      try {
+        await remove(ref(db, `sedesCifrado/${sanitizarClaveFirebase(key)}`));
+      } catch (err) {
+        console.warn("Error eliminando sede en Firebase:", err);
+      }
+
+      if (sedeActiva === key) {
+        sedeActiva = sedesCatalogo[0] || SEDE_DEFECTO;
+        asegurarSedeEnMemoria(sedeActiva);
+      }
+
+      await guardarSedesMetaEnFirebase();
+      poblarSelectorSedes();
+      actualizarUI();
+      alert(`Sede "${key}" eliminada.`);
+    }
+
+    function renderizarTablaSedes() {
+      const tbody = document.getElementById("tbody-sedes");
+      if (!tbody) return;
+      if (!esAdministrador()) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">Acceso restringido al rol ADMINISTRADOR.</td></tr>`;
+        return;
+      }
+      if (sedesCatalogo.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No hay sedes registradas.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = sedesCatalogo.map(nombre => {
+        const meta = sedesMeta[nombre] || { nombre, codigo: "", estado: "ACTIVA" };
+        const datos = sedesData[nombre] || { relaciones: [], borrador: [], correlativo: 1 };
+        const activa = (meta.estado || "ACTIVA") === "ACTIVA";
+        const badgeEstado = activa
+          ? `<span class="badge badge-rel">ACTIVA</span>`
+          : `<span class="badge badge-otro">INACTIVA</span>`;
+        const esBase = (nombre === getSedeBaseNombre());
+
+        return `
+          <tr>
+            <td>
+              <strong>${escapeHtml(nombre)}</strong>
+              ${esBase ? '<span class="badge badge-admin">Sede Principal</span>' : ''}
+              ${nombre === sedeActiva ? '<span class="badge badge-conta">Activa</span>' : ''}
+            </td>
+            <td>${meta.codigo ? escapeHtml(meta.codigo) : '<span style="color:#94a3b8;">-</span>'}</td>
+            <td><span class="badge badge-rel">#${formatearCorrelativo(datos.correlativo || 1)}</span></td>
+            <td style="font-size:0.82rem;"><strong>${(datos.relaciones || []).length}</strong> rel. · <strong>${(datos.borrador || []).length}</strong> borr.</td>
+            <td>${badgeEstado}</td>
+            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-edit" onclick="abrirModalEditarSede('${escapeHtml(nombre)}')">✏️ Editar</button>
+              ${esBase
+                ? `<span style="color:var(--muted);font-size:0.8rem;">Base</span>`
+                : `<button class="btn btn-danger" onclick="eliminarSede('${escapeHtml(nombre)}')">Eliminar</button>`}
+            </td>
+          </tr>
+        `;
+      }).join("");
     }
 
     async function guardarProveedoresCompartidos() {
@@ -2432,7 +2880,8 @@
       document.getElementById("caja-sede-fija").style.display = verTodas ? "none" : "block";
 
       if (verTodas) {
-        selectSedeAdm.innerHTML = sedesCatalogo
+        const opcionesActivas = getSedesActivasParaSelector();
+        selectSedeAdm.innerHTML = opcionesActivas
           .map(s => `<option value="${escapeHtml(s)}" ${s === sedeActiva ? "selected" : ""}>${escapeHtml(s)}</option>`)
           .join("");
       } else {
@@ -2472,6 +2921,7 @@
       document.getElementById("nav-tab-usuarios").style.display = adminActivo ? "inline-flex" : "none";
       document.getElementById("nav-tab-roles").style.display = adminActivo ? "inline-flex" : "none";
       document.getElementById("nav-tab-destinos-valija").style.display = adminActivo ? "inline-flex" : "none";
+      document.getElementById("nav-tab-sedes").style.display = adminActivo ? "inline-flex" : "none";
 
       const crearRW = pCrear === "RW";
       document.getElementById("ro-banner-crear").style.display = crearRW ? "none" : "block";
@@ -2586,6 +3036,21 @@
             </div>
             <div>
               <button class="btn btn-primary btn-sm" onclick="cambiarTab('tab-destinos-valija', document.getElementById('nav-tab-destinos-valija'))">Ingresar al Módulo →</button>
+            </div>
+          </div>
+        `);
+              tarjetas.push(`
+          <div class="module-card">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div class="module-icon">🏬</div>
+                <span class="badge badge-conta">Solo Administrador</span>
+              </div>
+              <h3>8. Gestión de Sedes</h3>
+              <p>Crea y edita sedes, códigos, correlativos iniciales y estado activo o inactivo.</p>
+            </div>
+            <div>
+              <button class="btn btn-primary btn-sm" onclick="cambiarTab('tab-sedes', document.getElementById('nav-tab-sedes'))">Ingresar al Módulo →</button>
             </div>
           </div>
         `);
@@ -2962,6 +3427,7 @@
       renderizarTablaUsuarios();
       renderizarTablaRoles();
       renderizarTablaDestinosValija();
+      renderizarTablaSedes();
       actualizarUI();
     }
 
@@ -2984,6 +3450,7 @@
       document.getElementById("count-relaciones").textContent = estadoSede.relaciones.length;
       document.getElementById("count-proveedores").textContent = proveedores.length;
       document.getElementById("count-destinos-valija").textContent = destinosValija.length;
+      document.getElementById("count-sedes").textContent = sedesCatalogo.length;
       document.getElementById("titulo-sede-borrador").textContent = sedeActiva;
       document.getElementById("titulo-sede-historial").textContent = sedeActiva;
 
@@ -2994,6 +3461,7 @@
       actualizarDatalistProveedores();
       renderizarSolicitudesProveedores();
       renderizarTablaDestinosValija();
+      renderizarTablaSedes();
       renderizarBorrador();
       renderizarHistorialRelaciones();
       buscarDocumentosGlobales();
@@ -3719,6 +4187,10 @@
         alert("Este módulo es exclusivo para el rol ADMINISTRADOR.");
         return;
       }
+      if (tabId === "tab-sedes" && !esAdministrador()) {
+        alert("Este módulo es exclusivo para el rol ADMINISTRADOR.");
+        return;
+      }
       document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
       document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
       document.getElementById(tabId).classList.add("active");
@@ -4411,6 +4883,9 @@
     window.abrirModalEditarValija = abrirModalEditarValija;
     window.cerrarModalEditarValija = cerrarModalEditarValija;
     window.eliminarDestinoValija = eliminarDestinoValija;
+    window.abrirModalEditarSede = abrirModalEditarSede;
+    window.cerrarModalEditarSede = cerrarModalEditarSede;
+    window.eliminarSede = eliminarSede;
     window.cerrarSesion = cerrarSesion;
   </script>
 </body>
